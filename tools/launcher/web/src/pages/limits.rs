@@ -13,7 +13,7 @@ const HOST_LABELS: [(&str, &str); 5] = [
     ("X86SIM_COUNT_WATCHES", "手表数量"),
     ("X86SIM_MIN_FREE_MEM", "启动可用内存"),
     ("X86SIM_MAX_LOAD", "启动负载"),
-    ("X86SIM_TOTAL_MEM_MAX", "Memory, all devices"),
+    ("X86SIM_TOTAL_MEM_MAX", "内存，所有设备"),
 ];
 
 const DEVICE_LABELS: [(&str, &str); 4] = [
@@ -35,7 +35,7 @@ fn gb(mb: f64) -> String {
     format!("{:.1} GB", mb / 1024.0)
 }
 
-/// "2 of 3 · 6.1 GB free · load 12.0" and its tooltip, from limits' status
+/// "2 / 3 · 6.1 GB 可用 · 负载 12.0" and its tooltip, from limits' status
 fn summary(st: &Value) -> (String, String) {
     let (l, u) = (&st["limits"], &st["usage"]);
     let max = l["max_devices"].as_u64().unwrap_or(0);
@@ -43,15 +43,15 @@ fn summary(st: &Value) -> (String, String) {
     let free = u["mem_available_mb"].as_f64().unwrap_or(0.0);
     let load = u["load1"].as_f64().unwrap_or(0.0);
     let of = if max > 0 { format!(" of {max}") } else { String::new() };
-    let text = format!("Host: {n}{of} running · {} free · load {load:.1}", gb(free));
+    let text = format!("主机： {n}{of} running · {} free · load {load:.1}", gb(free));
     let mut tip = vec![
         format!("Devices running {n}{of}{}", if l["count_watches"] == false { " (watches not counted)" } else { "" }),
         format!("Free memory {}{}", gb(free), l["min_free_mb"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs {}", gb(m))).unwrap_or_default()),
-        format!("Load {load:.1}{} ({} CPUs)", l["max_load"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs under {m}")).unwrap_or_default(), u["nproc"].as_u64().unwrap_or(0)),
+        format!("负载 {load:.1}{}（{} 个处理器核心）", l["max_load"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs under {m}")).unwrap_or_default(), u["nproc"].as_u64().unwrap_or(0)),
     ];
     if let Some(t) = l["total_mem_max"].as_str().filter(|t| !t.is_empty()) {
         let cur = u["slice"]["memory_current"].as_f64().unwrap_or(0.0) / 1048576.0;
-        tip.push(format!("All devices {} of {t}", gb(cur)));
+        tip.push(format!("所有设备 {} / {t}", gb(cur)));
     }
     let reasons: Vec<String> = st["reasons"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect();
     tip.push(if reasons.is_empty() { "立即启动：是".into() } else { format!("Boot now: no · {}", reasons.join(" · ")) });

@@ -199,7 +199,7 @@ pub fn RemoteAccess() -> Element {
                     let on = tstate == "up" || tstate == "starting";
                     let starting = busy().as_deref() == Some(kind) || tstate == "starting";
                     let failed = (tstate == "failed").then(|| format!("Failed: {}", t.as_ref().and_then(|t| t["error"].as_str()).unwrap_or("未知错误")));
-                    let dot = match tstate.as_str() { "up" => "running", "failed" => "failed", _ if starting => "starting", _ => "off" };
+                    let dot = match tstate.as_str() { "up" => "运行中", "failed" => "failed", _ if starting => "starting", _ => "off" };
                     let url = t.as_ref().and_then(|t| t["url"].as_str().map(String::from)).filter(|_| tstate == "up");
                     let k = kind.to_string();
                     let any_busy = busy().is_some();
@@ -257,8 +257,8 @@ fn AgentMade(made: Value, name: String) -> Element {
     let shown = if tok.is_empty() { snippet.clone() } else { snippet.replace(&tok, &short) };
     let phone = made["phone"].as_str().map(String::from);
     let (t2, u2, c2) = (tok.clone(), url.clone(), snippet.clone());
-    let place_icon: &'static str = if place == "终端" { "terminal" } else { "code" };
-    let where_tip = if place == "终端" { "在终端中运行".to_string() } else { format!("Add it to {place}") };
+    let place_icon: &'static str = if place == "terminal" { "terminal" } else { "code" };
+    let where_tip = if place == "terminal" { "在终端中运行".to_string() } else { format!("Add it to {place}") };
     rsx! {
         div { class: "flex flex-col gap-3 rounded-xl border bg-zinc-50/70 p-3.5 text-xs dark:bg-zinc-950/50", role: "status",
             div { class: "flex items-center gap-2",
