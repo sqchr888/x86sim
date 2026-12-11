@@ -406,7 +406,7 @@ fn SidebarFoot() -> Element {
             }
             if !aot_line.is_empty() { span { class: "text-zinc-600 dark:text-zinc-400", "{aot_line}" } }
             span { class: "flex items-center gap-2 text-zinc-600 dark:text-zinc-400",
-                Dot { state: if s.running > 0 { "running" } else { "off" } }
+                Dot { state: if s.running > 0 { "运行中" } else { "off" } }
                 if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "没有正在运行的设备" }
             }
         }

@@ -122,12 +122,12 @@ pub fn SidePanels() -> Element {
 #[component]
 fn Overview() -> Element {
     let d = detail_ctx()();
-    let on = !d.is_null() && d["phase"] != "已关闭";
+    let on = !d.is_null() && d["phase"] != "off";
     let g = if on && d["gpu"].is_object() { Some(d["gpu"].clone()) } else { None };
     let mem = if on && d["memory_mb"].as_f64().unwrap_or(0.0) > 0.0 { fmt::mem(d["memory_mb"].as_f64().unwrap_or(0.0)) } else { "–".into() };
     let cpu = if on { d["cpu_pct"].as_f64().map(|c| format!("{}%", c.round())).unwrap_or("–".into()) } else { "–".into() };
     let up = if on { fmt::up(d["uptime_ms"].as_f64().map(|ms| ms / 1000.0)) } else { "–".into() };
-    let gline = g.as_ref().map(|g| format!("{}{}{}", fmt::mem(g["memory_mb"].as_f64().unwrap_or(0.0)), g["short"].as_str().map(|s| format!(" · {s}")).unwrap_or_default(), if g["users"].as_u64().unwrap_or(1) > 1 { format!(" · {} devices", g["users"]) } else { String::new() })).unwrap_or_default();
+    let gline = g.as_ref().map(|g| format!("{}{}{}", fmt::mem(g["memory_mb"].as_f64().unwrap_or(0.0)), g["short"].as_str().map(|s| format!(" · {s}")).unwrap_or_default(), if g["users"].as_u64().unwrap_or(1) > 1 { format!(" · {} 台设备", g["users"]) } else { String::new() })).unwrap_or_default();
     let gtip = g.as_ref().map(|g| format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default())).unwrap_or_default();
     rsx! {
         div { class: "flex flex-col gap-2 border-b p-4",
@@ -349,7 +349,7 @@ fn Gpu() -> Element {
 }
 
 // ---- Logs: a live tail, filtered by text or process and by group
-const GROUPS: [&str; 5] = ["系统", "翻译器", "启动", "图形", "内存"];
+const GROUPS: [&str; 5] = ["System", "Translator", "Boot", "Graphics", "Memory"];
 
 #[component]
 fn Logs() -> Element {
@@ -468,7 +468,7 @@ fn LogsBody(count: Signal<usize>) -> Element {
         div { class: "flex flex-wrap gap-1.5",
             Tip { text: if paused() { "再次跟随新行" } else { "停止跟随新行" }, button { class: if paused() { "btn xs" } else { "btn outline xs" }, onclick: move |_| paused.set(!paused()), if paused() { "Follow" } else { "暂停" } } }
             Tip { text: "Copy the lines shown · picked lines: right-click", button { class: "btn outline xs", r#type: "button", "aria-label": "复制日志行", onclick: move |_| copy(s1()), "复制" } }
-            Tip { text: "将显示的行保存为文本文件", button { class: "btn outline xs", r#type: "button", "aria-label": "Save log lines", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("device").to_string(); api::save_text(&format!("x86Sim logs {name} {}.txt", fmt::stamp()), &(s2() + "\n")); }, "Save" } }
+            Tip { text: "将显示的行保存为文本文件", button { class: "btn outline xs", r#type: "button", "aria-label": "Save log lines", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("台设备").to_string(); api::save_text(&format!("x86Sim logs {name} {}.txt", fmt::stamp()), &(s2() + "\n")); }, "Save" } }
             Tip { text: "清除此处显示的行（日志文件保留）", button { class: "btn outline xs", r#type: "button", "aria-label": "清除日志行", onclick: move |_| { lines.set(vec![]); picked.set(None); msg.set("暂无新内容".into()); }, "清除" } }
         }
         // a log, but not read out line by line (hundreds a minute would drown everything else); it scrolls by keys too
@@ -622,7 +622,7 @@ fn NetBody() -> Element {
         }
         div { class: "flex flex-wrap gap-1.5",
             Tip { text: "Copy the requests shown", button { class: "btn outline xs", r#type: "button", "aria-label": "复制请求", onclick: move |_| copy(lines()), "复制" } }
-            Tip { text: "将显示的请求保存为文本文件", button { class: "btn outline xs", r#type: "button", "aria-label": "Save requests", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("device").to_string(); api::save_text(&format!("x86Sim requests {name} {}.txt", fmt::stamp()), &(l2() + "\n")); }, "Save" } }
+            Tip { text: "将显示的请求保存为文本文件", button { class: "btn outline xs", r#type: "button", "aria-label": "Save requests", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("台设备").to_string(); api::save_text(&format!("x86Sim requests {name} {}.txt", fmt::stamp()), &(l2() + "\n")); }, "Save" } }
             Tip { text: "清空记录的请求", button { class: "btn outline xs", r#type: "button", "aria-label": "清除请求", onclick: move |_| { spawn(async move { match api::post(&format!("{}clear", base()), if app.peek().is_empty() { json!({}) } else { json!({"app": app.peek().clone()}) }).await { Ok(_) => { *gen.write() += 1; entries.set(vec![]); } Err(e) => toast_err(e) } }); }, "清除" } }
         }
         ul { "aria-label": "请求", class: "max-h-72 overflow-auto rounded-lg border font-mono text-[11px]",
@@ -941,7 +941,7 @@ fn Perf() -> Element {
     let v = view();
     let d = detail_ctx()();
     let control = hub().control();
-    if d.is_null() || d["phase"] == "已关闭" {
+    if d.is_null() || d["phase"] == "off" {
         return rsx! { span { class: "text-sm muted", "已关闭" } };
     }
     let fps = v.engine.read().as_ref().map(|e| e.num("curFps")).unwrap_or(0.0);
@@ -1004,7 +1004,7 @@ fn Simulate() -> Element {
     }); };
     let sv = s();
     let phase = sv["phase"].as_str().unwrap_or("").to_string();
-    let (running, off) = (phase == "运行中", phase == "已关闭");
+    let (running, off) = (phase == "running", phase == "off");
     let idle = !busy() && (running || off);
     let size = sv["content_size"].as_str().unwrap_or("").to_string();
     rsx! {
@@ -1109,7 +1109,7 @@ fn Advanced(phone: Option<Phone>) -> Element {
                 Facts { class: "gap-1", for (k, val) in facts { KV { key: "{k}", k: k.clone(), v: val.as_str().map(String::from).unwrap_or(val.to_string()), tip: val.as_str().map(String::from).unwrap_or(val.to_string()), mono: true } } }
                 div { class: "flex flex-wrap gap-1.5",
                     Tip { text: "为此设备的版本和应用打开预翻译",
-                        button { class: "btn outline xs", r#type: "button", onclick: move |_| { let (r, d) = (root.clone(), dir.clone()); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": r, "device": d})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "预翻译此版本" }
+                        button { class: "btn outline xs", r#type: "button", onclick: move |_| { let (r, d) = (root.clone(), dir.clone()); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": r, "台设备": d})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "预翻译此版本" }
                     }
                 }
             }

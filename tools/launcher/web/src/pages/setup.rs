@@ -131,7 +131,7 @@ pub fn Setup() -> Element {
                 }
             }
             Step { n: 5, title: "你的第一台设备", done: devices > 0,
-                Row { icon: "smartphone", title: "设备", detail: if devices > 0 { format!("{} made", fmt::plural(devices, "device")) } else { "None yet".into() },
+                Row { icon: "smartphone", title: "设备", detail: if devices > 0 { format!("{} made", fmt::plural(devices, "台设备")) } else { "None yet".into() },
                     trailing: (if devices > 0 { rsx! { button { class: "btn", r#type: "button", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, Icon { name: "layout-grid" } "前往设备" } } }
                         else { rsx! { Tip { text: if present.is_none() || !ready { "先执行第 2 和第 3 步" } else { "" }, button { class: "btn", r#type: "button", "aria-haspopup": "dialog", disabled: present.is_none() || !ready, onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "添加设备" } } } })
                 }

@@ -425,7 +425,7 @@ pub fn PhoneView(id: String) -> Element {
     let running = view.running();
     let word = screen_word(&screen(), p.as_ref().map(|p| p.state.as_str()).unwrap_or(""), running);
     let front = view.front.read().clone();
-    let described = if word == "运行中" && !front.is_empty() { format!("Running · {front} in front") } else { word.to_string() };
+    let described = if word == "running" && !front.is_empty() { format!("Running · {front} in front") } else { word.to_string() };
     // the screen as a control while it runs (it takes the keys), a picture otherwise
     let takes_keys = control && running;
     let role = if takes_keys { "application" } else { "img" };
@@ -449,7 +449,7 @@ pub fn PhoneView(id: String) -> Element {
     let ax_hidden = !ax.live && ax.boxes.is_empty();
     let screen_cls = if control { "screen" } else { "屏幕只读" };
     // over an off screen: Start, or Get its version
-    let start = p.clone().filter(|p| control && word == "已关闭" && p.state != "stopping");
+    let start = p.clone().filter(|p| control && word == "off" && p.state != "stopping");
     rsx! {
         div { class: "flex h-full flex-col",
         // the device's own header row: back to Devices, its name (the page's h1), state, power and More
@@ -464,8 +464,8 @@ pub fn PhoneView(id: String) -> Element {
                         onmounted: move |e| { let mut c = view.canvas; c.set(Some(e.data())); put(0, e) },
                     }
                     div { class: "dots", onmounted: move |e| put(2, e) }
-                    div { class: "overlay flex-col gap-3", hidden: word == "运行中", onmounted: move |e| put(3, e),
-                        span { "aria-hidden": "true", if word == "链接已过期" { "此链接已过期。" } else if word == "已关闭" || word == "运行中" { "{word}" } else { "{word}…" } }
+                    div { class: "overlay flex-col gap-3", hidden: word == "running", onmounted: move |e| put(3, e),
+                        span { "aria-hidden": "true", if word == "expired" { "此链接已过期。" } else if word == "off" || word == "running" { "{word}" } else { "{word}…" } }
                         if let Some(p) = start { ScreenStart { p } }
                     }
                     div { class: if ax.live { "axlayer live" } else { "axlayer" }, hidden: ax_hidden, "aria-hidden": "true",
@@ -895,8 +895,8 @@ fn PairBox(partner: Phone, control: bool, first: bool) -> Element {
                         onmounted: move |e| put(1, e),
                     }
                     div { class: "pointer-events-none absolute inset-0 grid place-items-center rounded-[var(--sr,24px)] bg-black/55 text-xs text-white",
-                        hidden: word == "运行中", "aria-hidden": "true", onmounted: move |e| put(2, e),
-                        if word == "已关闭" { "已关闭" } else { "{word}…" }
+                        hidden: word == "running", "aria-hidden": "true", onmounted: move |e| put(2, e),
+                        if word == "off" { "已关闭" } else { "{word}…" }
                     }
                     span { id: "{sid}", class: "sr-only", "{word}" }
                 }
