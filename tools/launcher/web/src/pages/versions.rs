@@ -26,19 +26,19 @@ pub fn FetchProgress(f: Fetch, #[props(into)] title: String, oncancel: EventHand
             }
             l
         }
-        ("downloading", _) => "Downloading…".into(),
+        ("downloading", _) => "下载中…".into(),
         ("decrypting", _) => "Downloaded · decrypting…".into(),
-        ("unpacking", _) => "Unpacking…".into(),
-        _ => "Asking Apple…".into(),
+        ("unpacking", _) => "解压中…".into(),
+        _ => "正在询问 Apple…".into(),
     };
     let frac = if f.phase == "downloading" { f.pct.map(|p| p / 100.0) } else { None };
     rsx! {
         div { class: "flex flex-col gap-1.5",
             div { class: "flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400",
                 span { class: "flex-1 tabular-nums", "{line}" }
-                Tip { text: "Stop the download; what's downloaded is kept", button { class: "btn outline xs", r#type: "button", "aria-label": "Cancel the {title} download", onclick: move |_| oncancel.call(()), Icon { name: "x" } "Cancel" } }
+                Tip { text: "Stop the download; what's downloaded is kept", button { class: "btn outline xs", r#type: "button", "aria-label": "Cancel the {title} download", onclick: move |_| oncancel.call(()), Icon { name: "x" } "取消" } }
             }
-            Bar { value: frac, label: "Downloading {title}" }
+            Bar { value: frac, label: "下载中 {title}" }
         }
     }
 }
@@ -50,7 +50,7 @@ pub async fn fetch_build(build: String, label: String) {
 }
 pub async fn cancel_fetch(build: String) {
     match api::post("/api/hub/runtimes/cancel", json!({"build": build})).await {
-        Ok(_) => toast("Download stopped"),
+        Ok(_) => toast("下载已停止"),
         Err(e) => toast_err(e),
     }
 }
@@ -72,13 +72,13 @@ pub fn Versions() -> Element {
     let notes: Vec<String> = cat["notes"].as_array().cloned().unwrap_or_default().iter().filter_map(|n| n.as_str().map(String::from)).collect();
     rsx! {
         Page {
-            PageHeader { title: "Versions",
+            PageHeader { title: "版本",
                 Tip { text: "Ask Apple for its current list", side: "bottom",
-                    button { class: "btn outline", r#type: "button", disabled: v.is_none() || checking, onclick: check, Icon { name: "refresh-cw" } if checking { "Checking…" } else { "Check for updates" } }
+                    button { class: "btn outline", r#type: "button", disabled: v.is_none() || checking, onclick: check, Icon { name: "refresh-cw" } if checking { "检查中…" } else { "检查更新" } }
                 }
             }
-            Section { title: "On this computer", list: true,
-                if v.is_none() { li { class: "p-4", Busy { text: "Reading…" } } } else if installed.is_empty() { li { Empty { text: "No version yet" } } }
+            Section { title: "在此电脑上", list: true,
+                if v.is_none() { li { class: "p-4", Busy { text: "读取中…" } } } else if installed.is_empty() { li { Empty { text: "No version yet" } } }
                 for r in installed {
                     {
                         let present = r["present"] == true;
@@ -97,15 +97,15 @@ pub fn Versions() -> Element {
                         rsx! {
                             Row { key: "{r[\"dir\"].as_str().unwrap_or(\"\")}", item: true, title: r["title"].as_str().unwrap_or("").to_string(), detail,
                                 trailing: rsx! {
-                                    if fetch.is_none() && !present { Badge { tone: "warning", if partial.is_some() { "Stopped" } else { "Files missing" } } }
+                                    if fetch.is_none() && !present { Badge { tone: "warning", if partial.is_some() { "已停止" } else { "Files missing" } } }
                                     if present {
-                                        Tip { text: "Get this version's apps ready ahead of time",
-                                            button { class: "btn outline sm", r#type: "button", "aria-label": "Pre-translate {b3}", onclick: move |_| { let root = root.clone(); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": root})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "Pre-translate" }
+                                        Tip { text: "提前准备好此版本的应用",
+                                            button { class: "btn outline sm", r#type: "button", "aria-label": "预翻译 {b3}", onclick: move |_| { let root = root.clone(); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": root})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "预翻译" }
                                         }
-                                        Tip { text: "Delete this version (asks first)", button { class: "btn outline sm", r#type: "button", "aria-label": "Delete {b3}", "aria-haspopup": "dialog", onclick: move |_| del.set(Some(r1.clone())), Icon { name: "trash" } "Delete" } }
+                                        Tip { text: "删除此版本（先询问）", button { class: "btn outline sm", r#type: "button", "aria-label": "删除 {b3}", "aria-haspopup": "dialog", onclick: move |_| del.set(Some(r1.clone())), Icon { name: "trash" } "删除" } }
                                     } else if fetch.is_none() {
-                                        button { class: "btn sm", r#type: "button", "aria-label": if partial.is_some() { format!("Resume {b3}") } else { format!("Download {b3}") }, onclick: move |_| { let (b, t) = (b1.clone(), b3.clone()); spawn(async move { fetch_build(b, t).await; data.reload(); }); }, Icon { name: "download" } if partial.is_some() { "Resume" } else { "Download" } }
-                                        if partial.is_some() { Tip { text: "Delete what was downloaded", button { class: "btn outline sm", r#type: "button", "aria-label": "Discard the {b3} download", "aria-haspopup": "dialog", onclick: move |_| discard.set(Some(r2.clone())), "Discard" } } }
+                                        button { class: "btn sm", r#type: "button", "aria-label": if partial.is_some() { format!("恢复 {b3}") } else { format!("下载 {b3}") }, onclick: move |_| { let (b, t) = (b1.clone(), b3.clone()); spawn(async move { fetch_build(b, t).await; data.reload(); }); }, Icon { name: "download" } if partial.is_some() { "恢复" } else { "下载" } }
+                                        if partial.is_some() { Tip { text: "删除已下载的内容", button { class: "btn outline sm", r#type: "button", "aria-label": "Discard the {b3} download", "aria-haspopup": "dialog", onclick: move |_| discard.set(Some(r2.clone())), "Discard" } } }
                                     }
                                 },
                                 below: (if let Some(f) = fetch { rsx! { FetchProgress { f, title: r["title"].as_str().unwrap_or("").to_string(), oncancel: move |_| { let b = b2.clone(); spawn(async move { cancel_fetch(b).await; data.reload(); }); } } } }
@@ -116,13 +116,13 @@ pub fn Versions() -> Element {
                     }
                 }
             }
-            Section { title: "Available from Apple", list: true,
+            Section { title: "可从 Apple 获取", list: true,
                 actions: rsx! {
                     Tip { text: notes.join("\n\n"), span { class: "flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400", label { r#for: "ver-betas", "Show betas" } Switch { id: "ver-betas", checked: betas(), onchange: move |b| betas.set(b) } } }
                 },
-                if v.is_none() || cat.is_null() { li { class: "p-4", Busy { text: "Asking Apple…" } } }
+                if v.is_none() || cat.is_null() { li { class: "p-4", Busy { text: "正在询问 Apple…" } } }
                 else if cat["empty"] == true { li { class: "flex items-center gap-2 p-4 text-sm text-zinc-600 dark:text-zinc-400", Icon { name: "wifi-off", class: "size-4" } "Couldn't reach Apple" } }
-                else if cat["items"].as_array().is_none_or(|a| a.is_empty()) { li { class: "flex items-center gap-2 p-4 text-sm text-zinc-600 dark:text-zinc-400", Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } "Nothing new" } }
+                else if cat["items"].as_array().is_none_or(|a| a.is_empty()) { li { class: "flex items-center gap-2 p-4 text-sm text-zinc-600 dark:text-zinc-400", Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } "没有新内容" } }
                 for c in cat["items"].as_array().cloned().unwrap_or_default() {
                     {
                         let need = c["need"].as_u64().unwrap_or(0) as usize;
@@ -136,7 +136,7 @@ pub fn Versions() -> Element {
                         let t2 = t.clone();
                         rsx! {
                             Row { key: "{b1}", item: true, icon: "cloud-download", title: t.clone(), detail: parts.join(" · "),
-                                trailing: (if fetch.is_none() { rsx! { button { class: cls, r#type: "button", "aria-label": "Download {t}", onclick: move |_| { let (b, t) = (b1.clone(), t.clone()); spawn(async move { fetch_build(b, t).await; data.reload(); }); }, Icon { name: "download" } "Download" } } } else { rsx! {} }),
+                                trailing: (if fetch.is_none() { rsx! { button { class: cls, r#type: "button", "aria-label": "下载 {t}", onclick: move |_| { let (b, t) = (b1.clone(), t.clone()); spawn(async move { fetch_build(b, t).await; data.reload(); }); }, Icon { name: "download" } "下载" } } } else { rsx! {} }),
                                 below: (if let Some(f) = fetch { rsx! { FetchProgress { f, title: t2.clone(), oncancel: move |_| { let b = b2.clone(); spawn(async move { cancel_fetch(b).await; data.reload(); }); } } } } else { rsx! {} })
                             }
                         }
@@ -192,7 +192,7 @@ fn DeleteVersion(r: Value, onclose: EventHandler<()>) -> Element {
         busy.set(true);
         spawn(async move {
             match api::post("/api/hub/runtimes/delete", json!({"build": b, "all": all})).await {
-                Ok(x) => { toast(x["message"].as_str().unwrap_or("Deleted").to_string()); onclose.call(()); }
+                Ok(x) => { toast(x["message"].as_str().unwrap_or("已删除").to_string()); onclose.call(()); }
                 Err(e) => { toast_err(e); busy.set(false); }
             }
         });
@@ -202,19 +202,19 @@ fn DeleteVersion(r: Value, onclose: EventHandler<()>) -> Element {
     rsx! {
         Modal { title: format!("Delete {}?", r["title"].as_str().unwrap_or("")), onclose, busy: busy(), wide: true, alert: true,
             footer: rsx! {
-                if busy() { Busy { text: "Deleting…" } }
-                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy(), onclick: move |_| onclose.call(()), "Cancel" }
-                Tip { text: "Pre-translated code stays, so a new download starts fast", button { class: "btn danger-outline", r#type: "button", disabled: blocked, onclick: move |_| go2(false), if p.is_some() { "Version only · {fmt::gb(rb)}" } else { "Version only" } } }
-                Tip { text: "Also its pre-translated code and caches; data other versions use stays", button { class: "btn danger", r#type: "button", disabled: blocked, onclick: move |_| g2(true), if p.is_some() { "Everything · {fmt::gb(rb + cb)}" } else { "Everything" } } }
+                if busy() { Busy { text: "删除中…" } }
+                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy(), onclick: move |_| onclose.call(()), "取消" }
+                Tip { text: "Pre-translated code stays, so a new download starts fast", button { class: "btn danger-outline", r#type: "button", disabled: blocked, onclick: move |_| go2(false), if p.is_some() { "Version only · {fmt::gb(rb)}" } else { "仅版本" } } }
+                Tip { text: "Also its pre-translated code and caches; data other versions use stays", button { class: "btn danger", r#type: "button", disabled: blocked, onclick: move |_| g2(true), if p.is_some() { "Everything · {fmt::gb(rb + cb)}" } else { "全部" } } }
             },
             div { class: "flex flex-col gap-2 pb-2 text-sm",
-                if p.is_none() { Busy { text: "Measuring…" } }
-                if !devices.is_empty() { Tip { text: "They can't start until it is downloaded again", span { class: "text-zinc-600 dark:text-zinc-400", "Used by {devices.join(\", \")}" } } }
+                if p.is_none() { Busy { text: "测量中…" } }
+                if !devices.is_empty() { Tip { text: "重新下载前它们无法启动", span { class: "text-zinc-600 dark:text-zinc-400", "Used by {devices.join(\", \")}" } } }
                 if let Some(b) = blocker {
                     div { class: "flex items-center gap-2 text-xs text-amber-800 dark:text-amber-400", role: "status",
                         span { class: "flex-1", "{b}" }
                         if running > 0 {
-                            button { class: "btn outline xs", r#type: "button", onclick: move |_| { let b = b3.clone(); spawn(async move { match api::post("/api/hub/runtimes/stop-devices", json!({"build": b})).await { Ok(_) => toast("Stopping"), Err(e) => toast_err(e) } }); }, if running > 1 { "Stop them" } else { "Stop it" } }
+                            button { class: "btn outline xs", r#type: "button", onclick: move |_| { let b = b3.clone(); spawn(async move { match api::post("/api/hub/runtimes/stop-devices", json!({"build": b})).await { Ok(_) => toast("停止中"), Err(e) => toast_err(e) } }); }, if running > 1 { "停止它们" } else { "停止它" } }
                         }
                     }
                 }

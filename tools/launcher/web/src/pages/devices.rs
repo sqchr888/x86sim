@@ -13,8 +13,8 @@ use crate::{go, hub, Route};
 use dioxus::prelude::*;
 use serde_json::json;
 
-const KINDS: [(&str, &str); 6] = [("all", "All"), ("iphone", "iPhone"), ("ipad", "iPad"), ("tv", "TV"), ("watch", "Watch"), ("vision", "Vision")];
-const SORTS: [(&str, &str); 7] = [("name", "Name"), ("kind", "Device type"), ("newest", "Newest first"), ("oldest", "Oldest first"), ("memory", "Memory"), ("cpu", "CPU"), ("uptime", "Recently started")];
+const KINDS: [(&str, &str); 6] = [("all", "全部"), ("iphone", "iPhone"), ("ipad", "iPad"), ("tv", "TV"), ("watch", "观看"), ("vision", "Vision")];
+const SORTS: [(&str, &str); 7] = [("name", "名称"), ("kind", "设备类型"), ("newest", "最新优先"), ("oldest", "最早优先"), ("memory", "内存"), ("cpu", "CPU"), ("uptime", "最近启动")];
 
 fn kind_rank(k: &str) -> usize {
     ["iphone", "ipad", "tv", "watch", "vision"].iter().position(|x| *x == k).unwrap_or(9)
@@ -59,14 +59,14 @@ pub async fn power(p: Phone, what: &'static str) {
         Ok(_) => toast(format!(
             "{} {}",
             match what {
-                "start" => "Starting",
-                "stop" => "Stopping",
-                "park" => "Parked",
-                "unpark" => "Took back",
-                "keep" => "Keeping",
-                "pause" => "Paused",
+                "start" => "启动中",
+                "stop" => "停止中",
+                "park" => "已驻留",
+                "unpark" => "已取回",
+                "keep" => "保留中",
+                "pause" => "已暂停",
                 "resume" => "Resumed",
-                "unkeep" => "No longer keeping",
+                "unkeep" => "不再保留",
                 _ => "Restarting",
             },
             p.name
@@ -79,7 +79,7 @@ pub async fn power(p: Phone, what: &'static str) {
 /// Downloads a device's version (its build) onto this computer
 pub async fn fetch_version(build: String, label: String) {
     match api::post("/api/hub/runtimes/fetch", json!({"build": build, "label": label})).await {
-        Ok(_) => toast(format!("Downloading {label}")),
+        Ok(_) => toast(format!("下载中 {label}")),
         Err(e) => toast_err(e),
     }
     hub().reload();
@@ -133,11 +133,11 @@ pub fn Devices() -> Element {
     let n_shown = on.len() + off.len() + pool_rows;
     rsx! {
         Page { wide: true,
-            PageHeader { title: "Devices", sub,
+            PageHeader { title: "设备", sub,
                 if h.control() { crate::pages::limits::LimitsBadge {} }
                 if owner {
                     Tip { text: "Add an iPhone, iPad, Apple TV, Apple Watch or Vision Pro", side: "bottom",
-                        button { class: "btn", r#type: "button", "aria-haspopup": "dialog", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" }
+                        button { class: "btn", r#type: "button", "aria-haspopup": "dialog", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "添加设备" }
                     }
                 }
             }
@@ -148,7 +148,7 @@ pub fn Devices() -> Element {
                             action: rsx! {
                                 button { class: "btn outline sm", r#type: "button",
                                     onclick: { let (b, o) = (build.clone(), os.clone()); move |_| { spawn(fetch_version(b.clone(), o.clone())); } },
-                                    Icon { name: "download" } "Download {os}"
+                                    Icon { name: "download" } "下载 {os}"
                                 }
                             }
                         }
@@ -156,32 +156,32 @@ pub fn Devices() -> Element {
                 }
             }
             if !phones.is_empty() || !pool_list.is_empty() {
-                div { class: "mb-5 flex flex-wrap items-center gap-2", role: "search", "aria-label": "Devices",
+                div { class: "mb-5 flex flex-wrap items-center gap-2", role: "search", "aria-label": "设备",
                     div { class: "relative w-full sm:w-64",
                         Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" }
-                        input { class: "input ps-8", r#type: "search", placeholder: "Search name or model…", "aria-label": "Search devices", autocomplete: "off", spellcheck: "false", value: "{pr.q}", oninput: move |e| set(&|p| p.q = e.value()) }
+                        input { class: "input ps-8", r#type: "search", placeholder: "搜索名称或型号…", "aria-label": "搜索设备", autocomplete: "off", spellcheck: "false", value: "{pr.q}", oninput: move |e| set(&|p| p.q = e.value()) }
                     }
                     // the device type: a segmented choice, a drop-down on a phone's width
-                    div { class: "hidden sm:block", Seg { items: kinds, value: kind.clone(), label: "Device type", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
-                    div { class: "min-w-0 flex-1 sm:hidden", Pick { items: kind_items, value: kind.clone(), label: "Device type", class: "w-full min-w-0", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
+                    div { class: "hidden sm:block", Seg { items: kinds, value: kind.clone(), label: "设备类型", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
+                    div { class: "min-w-0 flex-1 sm:hidden", Pick { items: kind_items, value: kind.clone(), label: "设备类型", class: "w-full min-w-0", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
                     div { class: "hidden grow sm:block" }
-                    div { class: "min-w-0 flex-1 sm:flex-none", Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, format!("Sort: {l}"))).collect(), value: pr.sort.clone(), label: "Sort", class: "w-full min-w-0 sm:w-auto", onchange: move |s: String| set(&|p| p.sort = s.clone()) } }
+                    div { class: "min-w-0 flex-1 sm:flex-none", Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, format!("Sort: {l}"))).collect(), value: pr.sort.clone(), label: "排序", class: "w-full min-w-0 sm:w-auto", onchange: move |s: String| set(&|p| p.sort = s.clone()) } }
                     if filtering { SrOnly { text: format!("{n_shown} {}", if n_shown == 1 { "device" } else { "devices" }), live: true } }
                 }
             }
             if !loaded {
                 Skeleton { rows: 4 }
             } else if phones.is_empty() {
-                section { class: "card", "aria-label": "Devices",
-                    Empty { text: "No devices",
-                        action: (if owner { rsx! { button { class: "btn", r#type: "button", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" } } } else { rsx! {} })
+                section { class: "card", "aria-label": "设备",
+                    Empty { text: "没有设备",
+                        action: (if owner { rsx! { button { class: "btn", r#type: "button", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "添加设备" } } } else { rsx! {} })
                     }
                 }
             }
             if nothing {
                 div { class: "flex flex-col items-center gap-2 py-16 text-sm text-zinc-600 dark:text-zinc-400", "data-empty": "1",
                     Icon { name: "search", class: "size-6" }
-                    "No matches"
+                    "没有匹配项"
                 }
             }
             div { "data-groups": "1",
@@ -190,7 +190,7 @@ pub fn Devices() -> Element {
                     crate::pages::pools::PoolGroups { list: pool_list.clone(), visible: visible.clone(), filtering, order: order.clone(), acted: move |_| pools.reload() }
                 }
                 if !on.is_empty() {
-                    Group { title: if owner { "Standalone" } else { "Running" }, count: on.len(),
+                    Group { title: if owner { "独立" } else { "运行中" }, count: on.len(),
                         for p in on { DeviceRow { key: "{p.id}", p: p.clone() } }
                     }
                 }
@@ -251,27 +251,27 @@ fn DeviceRow(p: Phone) -> Element {
 fn Badges(p: Phone) -> Element {
     let fetch = p.fetch.clone().map(|f| match (f.phase.as_str(), f.pct) {
         ("downloading", Some(x)) => format!("Downloading · {}%", x.round()),
-        ("decrypting", _) => "Decrypting…".into(),
-        ("unpacking", _) => "Unpacking…".into(),
-        _ => "Downloading…".into(),
+        ("decrypting", _) => "解密中…".into(),
+        ("unpacking", _) => "解压中…".into(),
+        _ => "下载中…".into(),
     });
     rsx! {
         if let Some(pr) = &p.pair {
             Badge { tone: "outline", tip: format!("Paired with {}{}", pr.peer_name, if p.pair_pending { " · restart pending" } else { "" }),
                 Icon { name: "arrow-left-right", class: "size-3" }
-                span { class: "sr-only", "Paired with " }
+                span { class: "sr-only", "已配对 " }
                 // the name beside the icon from sm up (a phone's width keeps the device's own name)
                 span { class: "sr-only sm:not-sr-only", "{pr.peer_name}" }
             }
         } else if !p.pairs.is_empty() {
-            Badge { tone: "outline", tip: "Paired, not active", Icon { name: "arrow-left-right", class: "size-3" } "Inactive" }
+            Badge { tone: "outline", tip: "Paired, not active", Icon { name: "arrow-left-right", class: "size-3" } "未活动" }
         }
-        if p.needs_restart { Badge { tone: "warning", tip: "Settings changed: restart to apply", "Restart to apply" } }
+        if p.needs_restart { Badge { tone: "warning", tip: "设置已更改：重启后生效", "重启后生效" } }
         if let Some(h) = &p.hold {
             match h.state.as_str() {
-                "parked" => rsx! { Badge { tone: "warning", tip: format!("By {} · Stopped when a boot waits for room", h.holder), "Parked" } },
-                "kept" => rsx! { Badge { tone: "outline", tip: format!("By {} · Never stopped for a boot that waits", h.holder), "Kept" } },
-                _ => rsx! { Badge { tone: "outline", tip: format!("By {}", h.holder), "Held" } },
+                "parked" => rsx! { Badge { tone: "warning", tip: format!("By {} · Stopped when a boot waits for room", h.holder), "已驻留" } },
+                "kept" => rsx! { Badge { tone: "outline", tip: format!("By {} · Never stopped for a boot that waits", h.holder), "已保留" } },
+                _ => rsx! { Badge { tone: "outline", tip: format!("By {}", h.holder), "已持有" } },
             }
         }
         if let Some(f) = fetch { Badge { tone: "info", "{f}" } }
@@ -290,17 +290,17 @@ fn Actions(p: Phone) -> Element {
     let name = p.name.clone();
     let id = p.id.clone();
     let id2 = p.id.clone();
-    let stop_first = if off { "" } else { "Stop it first" };
+    let stop_first = if off { "" } else { "请先停止它" };
     rsx! {
         div { class: "flex w-36 shrink-0 items-center justify-end gap-1", onclick: move |e| e.stop_propagation(),
             if p.live() {
-                Tip { text: "Open its screen", Link { to: Route::phone(&p.id), class: "btn outline xs", "aria-label": "Open {name}", "Open" } }
+                Tip { text: "打开其屏幕", Link { to: Route::phone(&p.id), class: "btn outline xs", "aria-label": "打开 {name}", "打开" } }
             }
             if control && off && p.installed {
-                Tip { text: "Start this device", button { class: "btn outline xs", r#type: "button", "aria-label": "Start {name}", onclick: move |_| { spawn(power(p1.clone(), "start")); }, Icon { name: "play" } "Start" } }
+                Tip { text: "启动此设备", button { class: "btn outline xs", r#type: "button", "aria-label": "启动 {name}", onclick: move |_| { spawn(power(p1.clone(), "start")); }, Icon { name: "play" } "启动" } }
             }
             if owner && off && !p.installed && p.fetch.is_none() && !p.build.is_empty() {
-                Tip { text: "Download {p.os} onto this computer",
+                Tip { text: "下载 {p.os} onto this computer",
                     button { class: "btn outline xs", r#type: "button", "aria-label": "Get {p.os} for {name}",
                         onclick: { let (b, o) = (p.build.clone(), p.os.clone()); move |_| { spawn(fetch_version(b.clone(), o.clone())); } },
                         Icon { name: "download" } "Get {p.os}"
@@ -308,37 +308,37 @@ fn Actions(p: Phone) -> Element {
                 }
             }
             if control && p.live() {
-                Tip { text: "Shut this device down; its apps and data are kept", button { class: "btn outline xs", r#type: "button", "aria-label": "Stop {name}", disabled: p.state == "stopping", onclick: move |_| { spawn(power(p2.clone(), "stop")); }, Icon { name: "square" } "Stop" } }
+                Tip { text: "Shut this device down; its apps and data are kept", button { class: "btn outline xs", r#type: "button", "aria-label": "停止 {name}", disabled: p.state == "stopping", onclick: move |_| { spawn(power(p2.clone(), "stop")); }, Icon { name: "square" } "停止" } }
             }
             if owner {
                 MenuButton { label: "More for {name}",
-                    MenuItem { onclick: move |_| go(Route::phone(&id)), "Open" }
-                    if p.state == "running" { MenuItem { onclick: move |_| { spawn(power(p4.clone(), "restart")); }, "Restart" } }
+                    MenuItem { onclick: move |_| go(Route::phone(&id)), "打开" }
+                    if p.state == "running" { MenuItem { onclick: move |_| { spawn(power(p4.clone(), "restart")); }, "重启" } }
                     if p.state == "running" {
                         MenuItem { tip: if p.paused { "Let it run on where it was" } else { "Freeze it: no CPU, its memory kept" },
                             onclick: { let p = p.clone(); move |_| { spawn(power(p.clone(), if p.paused { "resume" } else { "pause" })); } },
-                            if p.paused { "Resume" } else { "Pause" }
+                            if p.paused { "恢复" } else { "暂停" }
                         }
                     }
-                    MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id2)), &format!("x86sim-{id2}"), "popup,width=520,height=980"); }, "Open in own window" }
+                    MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id2)), &format!("x86sim-{id2}"), "popup,width=520,height=980"); }, "在独立窗口打开" }
                     if let Some(st) = hold {
                         MenuSep {}
                         if st == "held" {
-                            MenuItem { tip: "Stopped when a boot waits for room", onclick: move |_| { spawn(power(p9.clone(), "park")); }, "Park" }
+                            MenuItem { tip: "Stopped when a boot waits for room", onclick: move |_| { spawn(power(p9.clone(), "park")); }, "驻留" }
                         } else if st == "parked" {
-                            MenuItem { onclick: move |_| { spawn(power(p9.clone(), "unpark")); }, "Take back" }
+                            MenuItem { onclick: move |_| { spawn(power(p9.clone(), "unpark")); }, "取回" }
                         }
                         if st == "kept" {
-                            MenuItem { onclick: move |_| { spawn(power(p10.clone(), "unkeep")); }, "Stop keeping" }
+                            MenuItem { onclick: move |_| { spawn(power(p10.clone(), "unkeep")); }, "停止保留" }
                         } else {
                             MenuItem { tip: "Never stopped for a boot that waits", onclick: move |_| { spawn(power(p10.clone(), "keep")); }, "Keep" }
                         }
                     }
                     MenuSep {}
-                    MenuItem { onclick: move |_| dialogs::open("rename", Some(p5.clone())), "Rename…" }
-                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("clone", Some(p6.clone())), "Clone…" }
-                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("erase", Some(p8.clone())), "Erase…" }
-                    MenuItem { danger: true, disabled: !off || p.default, tip: if p.default { "The main device stays" } else { stop_first }, onclick: move |_| dialogs::open("remove", Some(p7.clone())), "Remove…" }
+                    MenuItem { onclick: move |_| dialogs::open("rename", Some(p5.clone())), "重命名…" }
+                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("clone", Some(p6.clone())), "克隆…" }
+                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("erase", Some(p8.clone())), "抹掉…" }
+                    MenuItem { danger: true, disabled: !off || p.default, tip: if p.default { "主设备保留" } else { stop_first }, onclick: move |_| dialogs::open("remove", Some(p7.clone())), "移除…" }
                 }
             }
         }
@@ -359,10 +359,10 @@ fn drop_install(p: Phone, e: DragEvent) {
     if ![".ipa", ".zip", ".app", ".xcarchive"].iter().any(|x| lower.ends_with(x)) {
         return toast_kind(format!("{name} is not an .app, .ipa or .xcarchive"), "warning");
     }
-    toast(format!("Installing {name} on {}…", p.name));
+    toast(format!("安装中 {name} on {}…", p.name));
     spawn(async move {
         match api::upload(&api::phone_path(&p.id, "install"), wf, |_| {}).await {
-            Ok(r) => toast_kind(r["message"].as_str().unwrap_or("Installed").to_string(), "success"),
+            Ok(r) => toast_kind(r["message"].as_str().unwrap_or("已安装").to_string(), "success"),
             Err(e) => toast_err(e),
         }
     });

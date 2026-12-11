@@ -12,19 +12,19 @@ use serde_json::{json, Value};
 fn look(m: &Value) -> (&'static str, &'static str) {
     let phase = m["phase"].as_str().unwrap_or("");
     if m["hung"] == true {
-        ("Hung", "error")
+        ("已挂起", "error")
     } else if m["state"] == "leased" && m["parked"] == true {
-        ("Parked", "warning")
+        ("已驻留", "warning")
     } else if m["state"] == "leased" {
-        ("Taken", "info")
+        ("已占用", "info")
     } else if m["state"] == "resetting" {
         ("Resetting", "warning")
     } else if phase.eq_ignore_ascii_case("off") {
-        ("Off", "secondary")
+        ("已关闭", "secondary")
     } else if m["ready"] != true {
-        ("Booting", "warning")
+        ("启动中", "warning")
     } else {
-        ("Ready", "success")
+        ("就绪", "success")
     }
 }
 
@@ -79,23 +79,23 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                 span { class: "text-xs tabular-nums text-zinc-600 dark:text-zinc-400", "{info}" }
                                 if busy { Busy {} }
                                 Tip { text: if room > 0 { format!("Make it {} devices", n + 1) } else { "No memory for another device".into() },
-                                    button { class: "btn outline xs", r#type: "button", "aria-label": "Add a device to {name}", disabled: busy || room == 0, onclick: move |_| act(a.clone(), "up", json!({"n": n + 1, "watch": watch})), Icon { name: "plus" } "Add" }
+                                    button { class: "btn outline xs", r#type: "button", "aria-label": "Add a device to {name}", disabled: busy || room == 0, onclick: move |_| act(a.clone(), "up", json!({"n": n + 1, "watch": watch})), Icon { name: "plus" } "添加" }
                                 }
                                 if n > 0 && !watch {
-                                    Tip { text: "Give each device a paired watch", button { class: "btn outline xs", r#type: "button", "aria-label": "Watches for {name}", disabled: busy, onclick: move |_| act(b.clone(), "up", json!({"n": n, "watch": true})), Icon { name: "watch" } "Watches" } }
+                                    Tip { text: "为每台设备配对手表", button { class: "btn outline xs", r#type: "button", "aria-label": "Watches for {name}", disabled: busy, onclick: move |_| act(b.clone(), "up", json!({"n": n, "watch": true})), Icon { name: "watch" } "手表" } }
                                 }
                                 if n > on {
-                                    Tip { text: "Boot its stopped devices, one at a time, while memory allows", button { class: "btn outline xs", r#type: "button", "aria-label": "Start {name}", disabled: busy, onclick: move |_| act(c.clone(), "up", json!({"n": n, "watch": watch})), Icon { name: "play" } "Start" } }
+                                    Tip { text: "Boot its stopped devices, one at a time, while memory allows", button { class: "btn outline xs", r#type: "button", "aria-label": "启动 {name}", disabled: busy, onclick: move |_| act(c.clone(), "up", json!({"n": n, "watch": watch})), Icon { name: "play" } "启动" } }
                                 }
                                 // nothing running: nothing to stop (no disabled button for it)
                                 if on > 0 {
-                                    Tip { text: if leased > 0 { "Taken: release it first" } else { "Stop its devices" },
-                                        button { class: "btn outline xs", r#type: "button", "aria-label": "Stop {name}", disabled: busy || leased > 0, onclick: move |_| act(d.clone(), "down", json!({})), Icon { name: "square" } "Stop" }
+                                    Tip { text: if leased > 0 { "已占用：请先释放" } else { "停止其设备" },
+                                        button { class: "btn outline xs", r#type: "button", "aria-label": "停止 {name}", disabled: busy || leased > 0, onclick: move |_| act(d.clone(), "down", json!({})), Icon { name: "square" } "停止" }
                                     }
                                 }
                             }
                         },
-                        if members.is_empty() { li { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", "No devices" } }
+                        if members.is_empty() { li { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", "没有设备" } }
                         for m in shown {
                             {
                                 let (l, tone) = look(&m);
@@ -112,19 +112,19 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                     li { key: "{id}", class: "flex min-h-11 flex-wrap items-center gap-3 px-4 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/40",
                                         Dot { state: st }
                                         Link { class: "min-w-0 flex-1 truncate font-medium hover:underline", to: crate::Route::phone(&id), "{phone}" }
-                                        if let Some(w) = m["watch"]["phone"].as_str() { span { class: "inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400", Icon { name: "watch", class: "size-3.5" } span { class: "sr-only", "Watch " } "{w}" } }
+                                        if let Some(w) = m["watch"]["phone"].as_str() { span { class: "inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400", Icon { name: "watch", class: "size-3.5" } span { class: "sr-only", "手表 " } "{w}" } }
                                         if mem > 0.0 { span { class: "text-xs text-zinc-600 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
                                         if let Some(h) = holder { Tip { text: format!("Reset on release: {}", m["reset"].as_str().unwrap_or("none")), span { class: "text-xs text-zinc-600 dark:text-zinc-400", "{h} · {left}" } } }
                                         // the dot already says off / running: a badge only for what needs a look
-                                        if l != "Off" && l != "Ready" { Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" } }
-                                        if l == "Off" || l == "Ready" { span { class: "sr-only", "{l}" } }
+                                        if l != "已关闭" && l != "就绪" { Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" } }
+                                        if l == "已关闭" || l == "就绪" { span { class: "sr-only", "{l}" } }
                                         if m["state"] == "leased" {
                                             {
                                                 let parked = m["parked"] == true;
                                                 let (id3, what) = (id.clone(), if parked { "unpark" } else { "park" });
                                                 rsx! {
-                                                    Tip { text: if parked { "Its holder's again" } else { "Stays with its holder until a take waits; then reset and handed over" },
-                                                        button { class: "btn outline xs", r#type: "button", "aria-label": if parked { format!("Take back {phone}") } else { format!("Park {phone}") }, disabled: busy,
+                                                    Tip { text: if parked { "再次归其持有者" } else { "Stays with its holder until a take waits; then reset and handed over" },
+                                                        button { class: "btn outline xs", r#type: "button", "aria-label": if parked { format!("取回 {phone}") } else { format!("驻留 {phone}") }, disabled: busy,
                                                             onclick: move |_| {
                                                                 let id = id3.clone();
                                                                 spawn(async move {
@@ -134,12 +134,12 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                                                     acted.call(());
                                                                 });
                                                             },
-                                                            if parked { "Take back" } else { "Park" }
+                                                            if parked { "取回" } else { "驻留" }
                                                         }
                                                     }
                                                 }
                                             }
-                                            Tip { text: "Give it back now; it is reset as its holder asked", button { class: "btn outline xs", r#type: "button", "aria-label": "Release {phone}", disabled: busy, onclick: move |_| act(p.clone(), "release", json!({"id": id2})), "Release" } }
+                                            Tip { text: "Give it back now; it is reset as its holder asked", button { class: "btn outline xs", r#type: "button", "aria-label": "正式版 {phone}", disabled: busy, onclick: move |_| act(p.clone(), "release", json!({"id": id2})), "正式版" } }
                                         }
                                     }
                                 }

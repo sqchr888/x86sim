@@ -38,13 +38,13 @@ impl Route {
     /// The page's name: the sidebar's, the window title's
     pub fn title(&self) -> String {
         match self {
-            Route::Devices {} | Route::Elsewhere { .. } => "Devices".into(),
-            Route::Versions {} => "Versions".into(),
-            Route::Pretranslate {} => "Pre-translate".into(),
-            Route::Settings {} => "Settings".into(),
-            Route::Setup {} => "Setup".into(),
-            Route::Develop {} => "Develop".into(),
-            Route::OAuth { .. } => "Connect an agent".into(),
+            Route::Devices {} | Route::Elsewhere { .. } => "设备".into(),
+            Route::Versions {} => "版本".into(),
+            Route::Pretranslate {} => "预翻译".into(),
+            Route::Settings {} => "设置".into(),
+            Route::Setup {} => "设置向导".into(),
+            Route::Develop {} => "开发".into(),
+            Route::OAuth { .. } => "连接代理".into(),
             Route::Phone { id } => crate::hub().phone(id).map(|p| p.name).unwrap_or_else(|| id.clone()),
         }
     }
@@ -93,7 +93,7 @@ fn OAuth(id: String) -> Element {
         return rsx! {
             document::Title { "Connect an agent · x86Sim" }
             main { class: "grid place-items-center p-8 text-center",
-                div { h1 { class: "text-base font-semibold", "Owner sign-in" } pages::oauth::SignIn {} }
+                div { h1 { class: "text-base font-semibold", "所有者登录" } pages::oauth::SignIn {} }
             }
         };
     }
@@ -101,23 +101,23 @@ fn OAuth(id: String) -> Element {
 }
 #[component]
 fn Versions() -> Element {
-    owner_page("Versions", rsx! { pages::versions::Versions {} })
+    owner_page("版本", rsx! { pages::versions::Versions {} })
 }
 #[component]
 fn Pretranslate() -> Element {
-    owner_page("Pre-translate", rsx! { pages::aot::Pretranslate {} })
+    owner_page("预翻译", rsx! { pages::aot::Pretranslate {} })
 }
 #[component]
 fn Settings() -> Element {
-    owner_page("Settings", rsx! { pages::settings::Settings {} })
+    owner_page("设置", rsx! { pages::settings::Settings {} })
 }
 #[component]
 fn Setup() -> Element {
-    owner_page("Setup", rsx! { pages::setup::Setup {} })
+    owner_page("设置向导", rsx! { pages::setup::Setup {} })
 }
 #[component]
 fn Develop() -> Element {
-    owner_page("Develop", rsx! { pages::develop::Develop {} })
+    owner_page("开发", rsx! { pages::develop::Develop {} })
 }
 #[component]
 fn Phone(id: String) -> Element {

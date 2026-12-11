@@ -11,11 +11,11 @@ use dioxus::prelude::*;
 use serde_json::{json, Value};
 
 fn kind_label(k: &str) -> &str {
-    match k { "local" => "This machine", "lan" => "Local network", "tailscale" => "Tailscale", "funnel" => "Funnel", "cloudflared" => "Cloudflare", o => o }
+    match k { "local" => "此机器", "lan" => "本地网络", "tailscale" => "Tailscale", "funnel" => "Funnel", "cloudflared" => "Cloudflare", o => o }
 }
 
 fn role_label(r: &str) -> &'static str {
-    match r { "control" => "Watch and drive", "agent" => "AI agent, everything", "agent-devices" => "AI agent, devices", _ => "Watch only" }
+    match r { "control" => "观看并控制", "agent" => "AI agent, everything", "agent-devices" => "AI agent, devices", _ => "仅观看" }
 }
 
 fn role_icon(r: &str) -> &'static str {
@@ -26,7 +26,7 @@ fn is_agent(r: &str) -> bool {
     r.starts_with("agent")
 }
 
-/// A link's own name after its kind ("agent:oauth Claude" -> "oauth Claude"; "" for none)
+/// A link's own name after its kind ("代理：OAuth Claude" -> "OAuth Claude"; "" for none)
 fn link_name(label: &str) -> String {
     label.trim_start_matches("link:").split_once(':').map(|(_, n)| n.trim().to_string()).unwrap_or_default()
 }
@@ -43,7 +43,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
     let mut err = use_signal(String::new);
     let links = use_poll::<Vec<Value>>(|| Some("/api/links".into()), 60_000);
     let phones = h.phones.read().clone();
-    let name = { let phones = phones.clone(); move |id: Option<&str>| match id { Some(i) => phones.iter().find(|p| p.id == i).map(|p| p.name.clone()).unwrap_or(i.to_string()), None => "Every device".to_string() } };
+    let name = { let phones = phones.clone(); move |id: Option<&str>| match id { Some(i) => phones.iter().find(|p| p.id == i).map(|p| p.name.clone()).unwrap_or(i.to_string()), None => "每台设备".to_string() } };
     let make = move || {
         if making() {
             return;
@@ -60,36 +60,36 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
             links.reload();
         });
     };
-    let mut items = vec![PickItem::new("", "Every device")];
+    let mut items = vec![PickItem::new("", "每台设备")];
     items.extend(phones.iter().map(|p| PickItem::new(p.id.clone(), match &p.pair { Some(pr) => format!("{} + {}", p.name, pr.peer_name), None => p.name.clone() })));
     let m = made();
     let best_url = m.as_ref().and_then(|m| m["urls"].as_array().and_then(|u| u.iter().find(|x| x["kind"] != "local").or(u.first()).and_then(|x| x["url"].as_str().map(String::from)))).unwrap_or_default();
     let qr = api::with_token(&format!("/api/qr.svg?text={}", api::enc(&best_url)));
     let best = m.as_ref().and_then(|m| m["urls"].as_array().and_then(|u| u.iter().find(|x| x["kind"] != "local").or(u.first()).cloned()));
     rsx! {
-        Modal { title: "Share", wide: true, onclose: move |_| share.set(None), onsubmit: move |_| make(),
+        Modal { title: "分享", wide: true, onclose: move |_| share.set(None), onsubmit: move |_| make(),
             div { class: "flex flex-col gap-5",
                 section { class: "flex flex-col gap-3", "aria-labelledby": "share-new",
-                    h3 { id: "share-new", class: "text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100", "New link" }
+                    h3 { id: "share-new", class: "text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100", "新链接" }
                     // what the link may do first: it decides whether a device applies
-                    FormField { label: "Access", for_id: "share-role",
+                    FormField { label: "访问", for_id: "share-role",
                         Pick { id: "share-role", items: vec![
-                                PickItem::new("view", "Watch only"),
-                                PickItem::new("control", "Watch and drive"),
-                                PickItem::new("agent-devices", "AI agent: devices"),
-                                PickItem::new("agent", "AI agent: everything"),
-                            ], value: role(), label: "Access", class: "w-full min-w-0", autofocus: true, onchange: move |v| role.set(v) }
+                                PickItem::new("view", "仅观看"),
+                                PickItem::new("control", "观看并控制"),
+                                PickItem::new("agent-devices", "AI 代理：设备"),
+                                PickItem::new("agent", "AI 代理：全部"),
+                            ], value: role(), label: "访问", class: "w-full min-w-0", autofocus: true, onchange: move |v| role.set(v) }
                     }
                     div { class: "grid gap-3 sm:grid-cols-2",
-                        FormField { label: "Device", for_id: "share-dev",
-                            Pick { id: "share-dev", items, value: if role() == "agent" { String::new() } else { dev() }, label: "Device", disabled: role() == "agent", class: "w-full min-w-0", onchange: move |v| dev.set(v) }
+                        FormField { label: "设备", for_id: "share-dev",
+                            Pick { id: "share-dev", items, value: if role() == "agent" { String::new() } else { dev() }, label: "设备", disabled: role() == "agent", class: "w-full min-w-0", onchange: move |v| dev.set(v) }
                         }
-                        FormField { label: "Expires", for_id: "share-ttl",
-                            Pick { id: "share-ttl", items: [("900", "15 min"), ("3600", "1 hour"), ("28800", "8 hours"), ("86400", "1 day"), ("604800", "1 week")].iter().map(|(v, l)| PickItem::new(*v, *l)).collect(), value: ttl(), label: "Expires", class: "w-full min-w-0", onchange: move |v| ttl.set(v) }
+                        FormField { label: "到期", for_id: "share-ttl",
+                            Pick { id: "share-ttl", items: [("900", "15 min"), ("3600", "1 hour"), ("28800", "8 hours"), ("86400", "1 day"), ("604800", "1 week")].iter().map(|(v, l)| PickItem::new(*v, *l)).collect(), value: ttl(), label: "到期", class: "w-full min-w-0", onchange: move |v| ttl.set(v) }
                         }
                     }
                     div { class: "flex justify-end pt-0.5",
-                        button { class: "btn", r#type: "submit", disabled: making(), "aria-busy": "{making()}", Icon { name: "link" } if making() { "Making…" } else { "Make link" } }
+                        button { class: "btn", r#type: "submit", disabled: making(), "aria-busy": "{making()}", Icon { name: "link" } if making() { "创建中…" } else { "创建链接" } }
                     }
                     if !err().is_empty() { ErrorLine { text: err() } }
                     if let Some(m) = m.clone().filter(|m| is_agent(m["role"].as_str().unwrap_or(""))) {
@@ -97,7 +97,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                     } else if let (Some(m), Some(b)) = (m.clone(), best) {
                         div { class: "flex flex-col gap-3 rounded-xl border bg-zinc-50/70 p-3.5 sm:flex-row dark:bg-zinc-950/50", role: "status",
                             Tip { text: format!("Scan to open {}", b["url"].as_str().unwrap_or("")),
-                                img { class: "size-28 shrink-0 rounded-lg border bg-white p-1.5 shadow-xs", alt: "QR code of the link", width: "112", height: "112", src: "{qr}" }
+                                img { class: "size-28 shrink-0 rounded-lg border bg-white p-1.5 shadow-xs", alt: "链接的二维码", width: "112", height: "112", src: "{qr}" }
                             }
                             div { class: "flex min-w-0 flex-1 flex-col gap-2 text-xs",
                                 span { b { "{role_label(m[\"role\"].as_str().unwrap_or(\"\"))}" } " · {name(m[\"phone\"].as_str())} · until {fmt::when(m[\"expires\"].as_f64().unwrap_or(0.0))}" }
@@ -111,7 +111,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                                 li { key: "{url}", class: "flex items-center gap-2",
                                                     span { class: "badge outline", "{kind}" }
                                                     Tip { text: url.clone(), class: "min-w-0 flex-1 truncate", code { "{url}" } }
-                                                    button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {kind} link", onclick: move |_| copy(u2.clone()), Icon { name: "copy" } "Copy" }
+                                                    button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {kind} link", onclick: move |_| copy(u2.clone()), Icon { name: "copy" } "复制" }
                                                 }
                                             }
                                         }
@@ -119,9 +119,9 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                 }
                                 if m["urls"].as_array().is_some_and(|u| u.iter().all(|x| x["kind"] == "local")) {
                                     div { class: "flex flex-wrap items-center gap-2",
-                                        span { class: "text-zinc-600 dark:text-zinc-400", "This machine only" }
-                                        Tip { text: "A tunnel makes links reach other machines",
-                                            button { class: "btn outline xs", r#type: "button", onclick: move |_| { share.set(None); go(Route::Settings {}); }, Icon { name: "globe" } "Remote access" }
+                                        span { class: "text-zinc-600 dark:text-zinc-400", "仅此机器" }
+                                        Tip { text: "隧道使链接可到达其他机器",
+                                            button { class: "btn outline xs", r#type: "button", onclick: move |_| { share.set(None); go(Route::Settings {}); }, Icon { name: "globe" } "远程访问" }
                                         }
                                     }
                                 }
@@ -131,18 +131,18 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                 }
                 AgentSessions {}
                 section { class: "flex flex-col gap-2", "aria-labelledby": "share-made",
-                    h3 { id: "share-made", class: "flex items-baseline gap-2 text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100", "Links made"
+                    h3 { id: "share-made", class: "flex items-baseline gap-2 text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100", "已创建链接"
                         if let Some(n) = links.get().map(|l| l.len()).filter(|n| *n > 0) { span { class: "text-xs font-normal tabular-nums text-zinc-600 dark:text-zinc-400", "{n}" } }
                     }
                     match links.get() {
-                        None => rsx! { div { class: "rounded-xl border p-3.5", Busy { text: "Reading…" } } },
-                        Some(l) if l.is_empty() => rsx! { div { class: "rounded-xl border p-3.5 text-sm text-zinc-600 dark:text-zinc-400", "No links yet" } },
+                        None => rsx! { div { class: "rounded-xl border p-3.5", Busy { text: "读取中…" } } },
+                        Some(l) if l.is_empty() => rsx! { div { class: "rounded-xl border p-3.5 text-sm text-zinc-600 dark:text-zinc-400", "暂无链接" } },
                         Some(l) => rsx! {
                             ul { class: "divide-y rounded-xl border",
                                 for x in l {
                                     {
                                         let id = x["id"].as_str().unwrap_or("").to_string();
-                                        let until = match x["expires"].as_f64() { Some(e) => format!("until {}", fmt::when(e)), None => "until the server stops".into() };
+                                        let until = match x["expires"].as_f64() { Some(e) => format!("until {}", fmt::when(e)), None => "直到服务器停止".into() };
                                         let what = format!("{} · {} · {until}", role_label(x["role"].as_str().unwrap_or("")), name(x["phone"].as_str()));
                                         rsx! {
                                             li { key: "{id}", class: "flex items-center gap-3 px-3.5 py-2.5 text-sm first:rounded-t-xl last:rounded-b-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/40",
@@ -154,8 +154,8 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                                     div { class: "truncate text-xs tabular-nums text-zinc-600 dark:text-zinc-400", "{name(x[\"phone\"].as_str())} · {until}" }
                                                 }
                                                 button { class: "btn danger-outline xs", r#type: "button", "aria-label": "Revoke the link {what}",
-                                                    onclick: move |_| { let id = id.clone(); spawn(async move { if let Err(e) = api::post("/api/links/revoke", json!({"id": id})).await { toast_err(e) } else { toast("Link revoked") } links.reload(); }); },
-                                                    "Revoke"
+                                                    onclick: move |_| { let id = id.clone(); spawn(async move { if let Err(e) = api::post("/api/links/revoke", json!({"id": id})).await { toast_err(e) } else { toast("链接已撤销") } links.reload(); }); },
+                                                    "撤销"
                                                 }
                                             }
                                         }
@@ -185,12 +185,12 @@ pub fn RemoteAccess() -> Element {
     let u = urls.get();
     let a = u.as_ref().map(|u| u["available"].clone()).unwrap_or(Value::Null);
     let rows: Vec<(&str, &str, &str, bool, String)> = if a.is_null() { vec![] } else { vec![
-        ("tailscale", "Tailscale", "your tailnet only", a["tailscale_ready"] == true, if a["tailscale"] == true { a["tailscale_detail"].as_str().unwrap_or("").to_string() } else { "Not installed".into() }),
+        ("tailscale", "Tailscale", "仅你的 tailnet", a["tailscale_ready"] == true, if a["tailscale"] == true { a["tailscale_detail"].as_str().unwrap_or("").to_string() } else { "未安装".into() }),
         ("funnel", "Funnel", "public", a["tailscale_ready"] == true, "Tailscale Funnel: public, through Tailscale".into()),
-        ("cloudflared", "Cloudflare", "public", a["cloudflared"] == true, if a["cloudflared"] == true { "A trycloudflare.com address".into() } else { "Not installed".into() }),
+        ("cloudflared", "Cloudflare", "public", a["cloudflared"] == true, if a["cloudflared"] == true { "一个 trycloudflare.com 地址".into() } else { "未安装".into() }),
     ] };
     rsx! {
-        Section { title: "Remote access", list: true,
+        Section { title: "远程访问", list: true,
             if u.is_none() { li { class: "px-4 py-3", Busy { text: "Looking…" } } }
             for (kind, label, scope, ok, detail) in rows {
                 {
@@ -198,12 +198,12 @@ pub fn RemoteAccess() -> Element {
                     let tstate = t.as_ref().and_then(|t| t["state"].as_str().map(String::from)).unwrap_or_default();
                     let on = tstate == "up" || tstate == "starting";
                     let starting = busy().as_deref() == Some(kind) || tstate == "starting";
-                    let failed = (tstate == "failed").then(|| format!("Failed: {}", t.as_ref().and_then(|t| t["error"].as_str()).unwrap_or("unknown error")));
+                    let failed = (tstate == "failed").then(|| format!("Failed: {}", t.as_ref().and_then(|t| t["error"].as_str()).unwrap_or("未知错误")));
                     let dot = match tstate.as_str() { "up" => "running", "failed" => "failed", _ if starting => "starting", _ => "off" };
                     let url = t.as_ref().and_then(|t| t["url"].as_str().map(String::from)).filter(|_| tstate == "up");
                     let k = kind.to_string();
                     let any_busy = busy().is_some();
-                    let fact = match (&url, starting) { (Some(u), _) => u.clone(), (None, true) => "Starting…".into(), _ => scope.to_string() };
+                    let fact = match (&url, starting) { (Some(u), _) => u.clone(), (None, true) => "启动中…".into(), _ => scope.to_string() };
                     let mono_fact = url.is_some();
                     rsx! {
                         li { key: "{kind}", class: "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3",
@@ -214,7 +214,7 @@ pub fn RemoteAccess() -> Element {
                                 }
                                 div { class: if mono_fact { "truncate font-mono text-xs text-zinc-600 dark:text-zinc-400" } else { "truncate text-xs text-zinc-600 dark:text-zinc-400" }, "{fact}" }
                             }
-                            if let Some(u) = url { button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {label} address", onclick: move |_| copy(u.clone()), Icon { name: "copy" } "Copy" } }
+                            if let Some(u) = url { button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {label} address", onclick: move |_| copy(u.clone()), Icon { name: "copy" } "复制" } }
                             Switch { id: "tun-{kind}", checked: on, disabled: (!ok && !on) || starting || any_busy, onchange: move |v| tunnel(k.clone(), v) }
                             if let Some(f) = failed { div { class: "w-full", ErrorLine { text: f } } }
                         }
@@ -231,11 +231,11 @@ fn agent_setups(url: &str, tok: &str) -> Vec<(&'static str, &'static str, &'stat
     let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
     let headers = json!({"Authorization": auth});
     vec![
-        ("claude", "Claude Code", "Terminal", format!("claude mcp add --transport http x86sim {url} --header \"Authorization: {auth}\"")),
+        ("claude", "Claude Code", "终端", format!("claude mcp add --transport http x86sim {url} --header \"Authorization: {auth}\"")),
         ("codex", "Codex", "~/.codex/config.toml", format!("[mcp_servers.x86sim]\nurl = \"{url}\"\nhttp_headers = {{ Authorization = \"{auth}\" }}")),
-        ("gemini", "Gemini CLI", "Terminal", format!("gemini mcp add --transport http x86sim {url} --header \"Authorization: {auth}\"")),
+        ("gemini", "Gemini CLI", "终端", format!("gemini mcp add --transport http x86sim {url} --header \"Authorization: {auth}\"")),
         ("cursor", "Cursor", "~/.cursor/mcp.json", pretty(json!({"mcpServers": {"x86sim": {"url": url, "headers": headers}}}))),
-        ("vscode", "VS Code", "Terminal", format!("code --add-mcp '{}'", json!({"name": "x86sim", "type": "http", "url": url, "headers": headers}))),
+        ("vscode", "VS Code", "终端", format!("code --add-mcp '{}'", json!({"name": "x86sim", "type": "http", "url": url, "headers": headers}))),
         ("windsurf", "Windsurf", "~/.codeium/windsurf/mcp_config.json", pretty(json!({"mcpServers": {"x86sim": {"serverUrl": url, "headers": headers}}}))),
         ("zed", "Zed", "~/.config/zed/settings.json", pretty(json!({"context_servers": {"x86sim": {"url": url, "headers": headers}}}))),
         ("cline", "Cline", "cline_mcp_settings.json", pretty(json!({"mcpServers": {"x86sim": {"type": "streamableHttp", "url": url, "headers": headers}}}))),
@@ -257,8 +257,8 @@ fn AgentMade(made: Value, name: String) -> Element {
     let shown = if tok.is_empty() { snippet.clone() } else { snippet.replace(&tok, &short) };
     let phone = made["phone"].as_str().map(String::from);
     let (t2, u2, c2) = (tok.clone(), url.clone(), snippet.clone());
-    let place_icon: &'static str = if place == "Terminal" { "terminal" } else { "code" };
-    let where_tip = if place == "Terminal" { "Run it in a terminal".to_string() } else { format!("Add it to {place}") };
+    let place_icon: &'static str = if place == "终端" { "terminal" } else { "code" };
+    let where_tip = if place == "终端" { "在终端中运行".to_string() } else { format!("Add it to {place}") };
     rsx! {
         div { class: "flex flex-col gap-3 rounded-xl border bg-zinc-50/70 p-3.5 text-xs dark:bg-zinc-950/50", role: "status",
             div { class: "flex items-center gap-2",
@@ -268,17 +268,17 @@ fn AgentMade(made: Value, name: String) -> Element {
             dl { class: "grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5",
                 dt { class: "font-medium text-zinc-600 dark:text-zinc-400", "MCP" }
                 dd { class: "min-w-0", Tip { text: url.clone(), class: "block truncate", code { "{url}" } } }
-                dd { button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the MCP address", onclick: move |_| copy(u2.clone()), Icon { name: "copy" } "Copy" } }
-                dt { class: "font-medium text-zinc-600 dark:text-zinc-400", "Token" }
+                dd { button { class: "btn outline xs", r#type: "button", "aria-label": "复制 MCP 地址", onclick: move |_| copy(u2.clone()), Icon { name: "copy" } "复制" } }
+                dt { class: "font-medium text-zinc-600 dark:text-zinc-400", "令牌" }
                 dd { class: "min-w-0 truncate", code { "{short}" } }
-                dd { button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the token", onclick: move |_| copy(t2.clone()), Icon { name: "copy" } "Copy" } }
+                dd { button { class: "btn outline xs", r#type: "button", "aria-label": "复制令牌", onclick: move |_| copy(t2.clone()), Icon { name: "copy" } "复制" } }
             }
             div { class: "flex flex-col gap-2.5 border-t pt-3",
                 div { class: "flex flex-wrap items-center gap-2",
-                    label { r#for: "share-client", class: "font-medium text-zinc-600 dark:text-zinc-400", "Add to" }
+                    label { r#for: "share-client", class: "font-medium text-zinc-600 dark:text-zinc-400", "添加到" }
                     Pick { id: "share-client", items: setups.iter().map(|s| PickItem::new(s.0, s.1)).collect(), value: client(), class: "sm min-w-0 flex-1 sm:flex-none", onchange: move |v| client.set(v) }
                     Tip { text: where_tip, class: "min-w-0 flex-1 truncate text-zinc-600 dark:text-zinc-400", Icon { name: place_icon, class: "me-1 inline size-3.5 align-[-2px]" } "{place}" }
-                    button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {cname} setup", onclick: move |_| copy(c2.clone()), Icon { name: "copy" } "Copy" }
+                    button { class: "btn outline xs", r#type: "button", "aria-label": "Copy the {cname} setup", onclick: move |_| copy(c2.clone()), Icon { name: "copy" } "复制" }
                 }
                 pre { class: "overflow-x-auto rounded-lg border bg-white p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-zinc-950 dark:bg-zinc-900 dark:text-zinc-50", "{shown}" }
             }
@@ -300,7 +300,7 @@ fn AgentSessions() -> Element {
         section { class: "flex flex-col gap-2", "aria-labelledby": "share-agents",
             // none connected: a word beside the title, not an empty box
             h3 { id: "share-agents", class: "flex items-baseline gap-2 text-sm font-semibold", "Agents"
-                if list.is_empty() { span { class: "text-xs font-normal text-zinc-600 dark:text-zinc-400", "None connected" } }
+                if list.is_empty() { span { class: "text-xs font-normal text-zinc-600 dark:text-zinc-400", "未连接" } }
             }
             if list.is_empty() {
             } else {

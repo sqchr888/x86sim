@@ -168,10 +168,10 @@ pub fn PhoneHeader(id: String) -> Element {
     let pending = p.as_ref().is_some_and(|p| p.pair_pending) && h.me.read().phone.is_none();
     rsx! {
         div { class: "flex min-w-0 flex-1 items-center gap-2",
-            Tip { text: "All devices", side: "bottom",
-                a { href: "#/", "aria-label": "Devices", class: "flex items-center gap-0.5 text-sm muted hover:text-zinc-950 dark:hover:text-zinc-50",
+            Tip { text: "所有设备", side: "bottom",
+                a { href: "#/", "aria-label": "设备", class: "flex items-center gap-0.5 text-sm muted hover:text-zinc-950 dark:hover:text-zinc-50",
                     Icon { name: "chevron-left", class: "size-4" }
-                    span { class: "hidden sm:inline", "Devices" }
+                    span { class: "hidden sm:inline", "设备" }
                 }
             }
             span { class: "hidden muted sm:inline", "aria-hidden": "true", "/" }
@@ -180,7 +180,7 @@ pub fn PhoneHeader(id: String) -> Element {
             span { class: "hidden truncate text-xs muted md:inline", "{sub}" }
             // below 640 px the screen says it (the name keeps the room)
             if !st.is_empty() { DeviceState { state: st.clone(), class: "shrink-0 max-sm:hidden" } }
-            if needs { span { class: "hidden sm:inline-flex", Badge { tone: "warning", tip: "Feature or start settings changed since this device started", "Restart to apply" } } }
+            if needs { span { class: "hidden sm:inline-flex", Badge { tone: "warning", tip: "自设备启动以来，功能或启动设置已更改", "重启后生效" } } }
         }
         if h.control() {
             if let Some(p) = p { PowerButtons { p, pending } }
@@ -198,22 +198,22 @@ fn PowerButtons(p: Phone, pending: bool) -> Element {
     let off = !(running || st == "starting" || st == "stopping");
     let fetching = p.fetch.as_ref().map(|f| match (f.phase.as_str(), f.pct) {
         ("downloading", Some(x)) => format!("Downloading · {}%", x.round()),
-        ("decrypting", _) => "Decrypting…".into(),
-        ("unpacking", _) => "Unpacking…".into(),
-        _ => "Downloading…".into(),
+        ("decrypting", _) => "解密中…".into(),
+        ("unpacking", _) => "解压中…".into(),
+        _ => "下载中…".into(),
     });
     // the one button that starts or stops it (or gets its version)
     let (label, icon, cls, tip): (String, &'static str, &'static str, &'static str) = if off && !p.installed {
         match &fetching {
-            Some(f) => (f.clone(), "download", "btn outline sm max-sm:w-7 max-sm:px-0", "Its version is downloading"),
-            None => (format!("Get {}", p.os), "download", "btn outline sm max-sm:w-7 max-sm:px-0", "Download its version to this computer"),
+            Some(f) => (f.clone(), "download", "btn outline sm max-sm:w-7 max-sm:px-0", "其版本正在下载"),
+            None => (format!("Get {}", p.os), "download", "btn outline sm max-sm:w-7 max-sm:px-0", "下载其版本到这台电脑"),
         }
     } else if off {
-        ("Start".into(), "play", "btn sm max-sm:w-7 max-sm:px-0", "Start this device")
+        ("启动".into(), "play", "btn sm max-sm:w-7 max-sm:px-0", "启动此设备")
     } else if st == "stopping" {
-        ("Stop".into(), "square", "btn outline sm max-sm:w-7 max-sm:px-0", "Stopping")
+        ("停止".into(), "square", "btn outline sm max-sm:w-7 max-sm:px-0", "停止中")
     } else {
-        ("Stop".into(), "square", "btn outline sm max-sm:w-7 max-sm:px-0", "Shut this device down; its apps and data are kept")
+        ("停止".into(), "square", "btn outline sm max-sm:w-7 max-sm:px-0", "Shut this device down; its apps and data are kept")
     };
     let idle = (off && !p.installed && fetching.is_some()) || st == "stopping";
     let p1 = p.clone();
@@ -239,7 +239,7 @@ fn PowerButtons(p: Phone, pending: bool) -> Element {
         spawn(async move {
             if pending {
                 match api::post(&api::phone_path(&p.id, "pair_apply"), json!({})).await {
-                    Ok(r) => toast(match r["restarting"].as_array().filter(|a| !a.is_empty()) { Some(a) => format!("Restarting {}…", a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")), None => "Done".into() }),
+                    Ok(r) => toast(match r["restarting"].as_array().filter(|a| !a.is_empty()) { Some(a) => format!("Restarting {}…", a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", ")), None => "完成".into() }),
                     Err(e) => toast_err(e),
                 }
                 hub().reload();
@@ -250,7 +250,7 @@ fn PowerButtons(p: Phone, pending: bool) -> Element {
     };
     let apply = pending || p.needs_restart;
     // Pause / Resume while it runs (core pause.rs)
-    let (pause_label, pause_icon, pause_tip, pause_act) = if p.paused { ("Resume", "play", "Let it run on where it was", "resume") } else { ("Pause", "pause", "Freeze it: no CPU, its memory kept", "pause") };
+    let (pause_label, pause_icon, pause_tip, pause_act) = if p.paused { ("恢复", "play", "Let it run on where it was", "resume") } else { ("暂停", "pause", "Freeze it: no CPU, its memory kept", "pause") };
     let p3 = p.clone();
     let pause = move |_| {
         spawn(crate::pages::devices::power(p3.clone(), pause_act));
@@ -258,10 +258,10 @@ fn PowerButtons(p: Phone, pending: bool) -> Element {
     rsx! {
         div { class: "flex shrink-0 items-center gap-2",
             if running {
-                Tip { text: if pending { "Pairing changed since this device started" } else if apply { "Feature or start settings changed since this device started" } else { "Stop and start again" }, side: "bottom",
+                Tip { text: if pending { "自设备启动以来，配对已更改" } else if apply { "自设备启动以来，功能或启动设置已更改" } else { "Stop and start again" }, side: "bottom",
                     button { class: if apply { "btn sm max-sm:w-7 max-sm:px-0" } else { "btn outline sm max-sm:w-7 max-sm:px-0" }, r#type: "button", onclick: restart,
                         Icon { name: "refresh-cw" }
-                        span { class: "max-sm:sr-only", if apply { "Restart to apply" } else { "Restart" } }
+                        span { class: "max-sm:sr-only", if apply { "重启后生效" } else { "重启" } }
                     }
                 }
             }
@@ -292,16 +292,16 @@ fn DeviceMenu(p: Phone) -> Element {
     let running = p.state == "running";
     let (p1, p2, p3, p4, p5) = (p.clone(), p.clone(), p.clone(), p.clone(), p.clone());
     let id = p.id.clone();
-    let stop_first = if off { "" } else { "Stop it first" };
+    let stop_first = if off { "" } else { "请先停止它" };
     rsx! {
-        MenuButton { label: "More for {p.name}", class: "btn ghost icon-sm", tip: "More", side: "bottom",
-            MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id)), &format!("x86sim-{id}"), "popup,width=520,height=980"); }, "Open in own window" }
-            if running { MenuItem { onclick: move |_| { spawn(crate::pages::devices::power(p1.clone(), "restart")); }, "Restart" } }
+        MenuButton { label: "More for {p.name}", class: "btn ghost icon-sm", tip: "更多", side: "bottom",
+            MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id)), &format!("x86sim-{id}"), "popup,width=520,height=980"); }, "在独立窗口打开" }
+            if running { MenuItem { onclick: move |_| { spawn(crate::pages::devices::power(p1.clone(), "restart")); }, "重启" } }
             MenuSep {}
-            MenuItem { onclick: move |_| crate::pages::dialogs::open("rename", Some(p2.clone())), "Rename…" }
-            MenuItem { disabled: !off, tip: stop_first, onclick: move |_| crate::pages::dialogs::open("clone", Some(p3.clone())), "Clone…" }
-            MenuItem { disabled: !off, tip: stop_first, onclick: move |_| crate::pages::dialogs::open("erase", Some(p4.clone())), "Erase…" }
-            MenuItem { danger: true, disabled: !off || p.default, tip: if p.default { "The main device stays" } else { stop_first }, onclick: move |_| crate::pages::dialogs::open("remove", Some(p5.clone())), "Remove…" }
+            MenuItem { onclick: move |_| crate::pages::dialogs::open("rename", Some(p2.clone())), "重命名…" }
+            MenuItem { disabled: !off, tip: stop_first, onclick: move |_| crate::pages::dialogs::open("clone", Some(p3.clone())), "克隆…" }
+            MenuItem { disabled: !off, tip: stop_first, onclick: move |_| crate::pages::dialogs::open("erase", Some(p4.clone())), "抹掉…" }
+            MenuItem { danger: true, disabled: !off || p.default, tip: if p.default { "主设备保留" } else { stop_first }, onclick: move |_| crate::pages::dialogs::open("remove", Some(p5.clone())), "移除…" }
         }
     }
 }
@@ -310,16 +310,16 @@ fn DeviceMenu(p: Phone) -> Element {
 /// device list's state until the socket says (`running`: the socket says the device runs, no picture yet)
 fn screen_word(screen: &str, state: &str, running: bool) -> &'static str {
     match screen {
-        "expired" => "Link expired",
-        "reconnecting" => "Reconnecting",
-        "off" => "Off",
-        "live" => "Running",
-        _ if running => "Starting",
+        "expired" => "链接已过期",
+        "reconnecting" => "重新连接中",
+        "off" => "已关闭",
+        "live" => "运行中",
+        _ if running => "启动中",
         _ => match state {
-            "starting" => "Starting",
-            "stopping" => "Stopping",
-            "off" | "failed" => "Off",
-            _ => "Connecting",
+            "starting" => "启动中",
+            "stopping" => "停止中",
+            "off" | "failed" => "已关闭",
+            _ => "连接中",
         },
     }
 }
@@ -395,7 +395,7 @@ pub fn PhoneView(id: String) -> Element {
         let Ok(ctor) = js_sys::Reflect::get(&api::window(), &"X86simEngine".into()).and_then(|c| c.dyn_into::<js_sys::Function>()) else { return toast_err("engine.js is missing") };
         match js_sys::Reflect::construct(&ctor, &js_sys::Array::of1(&o)) {
             Ok(e) => engine.set(Some(Engine(e))),
-            Err(_) => toast_err("Couldn't start the screen"),
+            Err(_) => toast_err("无法启动屏幕"),
         }
     });
     use_drop(move || {
@@ -425,7 +425,7 @@ pub fn PhoneView(id: String) -> Element {
     let running = view.running();
     let word = screen_word(&screen(), p.as_ref().map(|p| p.state.as_str()).unwrap_or(""), running);
     let front = view.front.read().clone();
-    let described = if word == "Running" && !front.is_empty() { format!("Running · {front} in front") } else { word.to_string() };
+    let described = if word == "运行中" && !front.is_empty() { format!("Running · {front} in front") } else { word.to_string() };
     // the screen as a control while it runs (it takes the keys), a picture otherwise
     let takes_keys = control && running;
     let role = if takes_keys { "application" } else { "img" };
@@ -433,12 +433,12 @@ pub fn PhoneView(id: String) -> Element {
     let sid = use_id("screen-state");
     let kid = use_id("screen-keys");
     let describedby = if takes_keys { format!("{sid} {kid}") } else { sid.clone() };
-    let keys_line = if send_tab() { "Tab goes to the device. F6 leaves the screen." } else { "Keys go to the device. Tab leaves the screen." };
+    let keys_line = if send_tab() { "Tab 键发送到设备。F6 键离开屏幕。" } else { "按键发送到设备。Tab 键离开屏幕。" };
     let (n2, d2) = (name.clone(), describedby.clone());
     // the 3D Duo's canvas takes the same role, name, description and tab stop
     use_effect(use_reactive!(|role, tabindex, n2, d2| {
         if let Some(e) = engine() {
-            e.act1("setA11y", js(&json!({"role": role, "aria-roledescription": "device screen", "aria-label": format!("{n2} screen"), "aria-describedby": d2, "tabindex": tabindex})));
+            e.act1("setA11y", js(&json!({"role": role, "aria-roledescription": "设备屏幕", "aria-label": format!("{n2} screen"), "aria-describedby": d2, "tabindex": tabindex})));
         }
     }));
     let h2 = h;
@@ -447,9 +447,9 @@ pub fn PhoneView(id: String) -> Element {
     let ax = view.ax.read().clone();
     let mut pick = view.ax_pick;
     let ax_hidden = !ax.live && ax.boxes.is_empty();
-    let screen_cls = if control { "screen" } else { "screen readonly" };
+    let screen_cls = if control { "screen" } else { "屏幕只读" };
     // over an off screen: Start, or Get its version
-    let start = p.clone().filter(|p| control && word == "Off" && p.state != "stopping");
+    let start = p.clone().filter(|p| control && word == "已关闭" && p.state != "stopping");
     rsx! {
         div { class: "flex h-full flex-col",
         // the device's own header row: back to Devices, its name (the page's h1), state, power and More
@@ -459,13 +459,13 @@ pub fn PhoneView(id: String) -> Element {
                 onmounted: move |e| put(4, e),
                 if let Some(pp) = peer.clone().filter(|p| p.platform == "watchos") { PairBox { key: "{pp.id}", partner: pp, control, first: true } }
                 div { class: "screenwrap", onmounted: move |e| put(1, e),
-                    canvas { class: screen_cls, tabindex, role, "aria-roledescription": "device screen", "aria-label": "{name} screen", "aria-describedby": "{describedby}",
+                    canvas { class: screen_cls, tabindex, role, "aria-roledescription": "设备屏幕", "aria-label": "{name} screen", "aria-describedby": "{describedby}",
                         width: "390", height: "844",
                         onmounted: move |e| { let mut c = view.canvas; c.set(Some(e.data())); put(0, e) },
                     }
                     div { class: "dots", onmounted: move |e| put(2, e) }
-                    div { class: "overlay flex-col gap-3", hidden: word == "Running", onmounted: move |e| put(3, e),
-                        span { "aria-hidden": "true", if word == "Link expired" { "This link has expired." } else if word == "Off" || word == "Running" { "{word}" } else { "{word}…" } }
+                    div { class: "overlay flex-col gap-3", hidden: word == "运行中", onmounted: move |e| put(3, e),
+                        span { "aria-hidden": "true", if word == "链接已过期" { "此链接已过期。" } else if word == "已关闭" || word == "运行中" { "{word}" } else { "{word}…" } }
                         if let Some(p) = start { ScreenStart { p } }
                     }
                     div { class: if ax.live { "axlayer live" } else { "axlayer" }, hidden: ax_hidden, "aria-hidden": "true",
@@ -487,15 +487,15 @@ pub fn PhoneView(id: String) -> Element {
                 div { class: "hidden self-center sm:block",
                     ToolColumn { vertical: true, onwidth: move |w: f64| if (*tools_w.peek() - w).abs() > 0.5 { tools_w.set(w) } }
                 }
-                Tip { text: "Panels", class: "absolute right-2 bottom-2 lg:hidden",
-                    button { class: "btn outline icon-sm", r#type: "button", "aria-label": "Panels",
+                Tip { text: "面板", class: "absolute right-2 bottom-2 lg:hidden",
+                    button { class: "btn outline icon-sm", r#type: "button", "aria-label": "面板",
                         onclick: move |_| { if let Some(s) = side.peek().clone() { spawn(async move { let _ = s.scroll_to(ScrollBehavior::Smooth).await; let _ = s.set_focus(true).await; }); } },
                         Icon { name: "panel-right" }
                     }
                 }
             }
             div { class: "shrink-0 border-b px-2 py-1 sm:hidden", ToolColumn { vertical: false } }
-            aside { id: "dv-side", "aria-label": "Device panels", tabindex: "-1",
+            aside { id: "dv-side", "aria-label": "设备面板", tabindex: "-1",
                 class: "w-full shrink-0 overflow-y-auto border-l bg-white outline-none lg:w-88 dark:bg-zinc-950",
                 onmounted: move |e| side.set(Some(e.data())),
                 panels::SidePanels {}
@@ -523,14 +523,14 @@ fn ScreenStart(p: Phone) -> Element {
     let cls = "btn pointer-events-auto border-white bg-white text-zinc-950 hover:bg-zinc-200 focus-visible:outline-white dark:border-white dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200";
     if p.installed {
         return rsx! {
-            button { class: cls, r#type: "button", "aria-label": "Start {p.name}", onclick: move |_| { spawn(crate::pages::devices::power(p1.clone(), "start")); },
-                Icon { name: "play" } "Start"
+            button { class: cls, r#type: "button", "aria-label": "启动 {p.name}", onclick: move |_| { spawn(crate::pages::devices::power(p1.clone(), "start")); },
+                Icon { name: "play" } "启动"
             }
         };
     }
     if let Some(f) = &p.fetch {
         let pct = f.pct.map(|x| format!(" · {}%", x.round())).unwrap_or_default();
-        return rsx! { span { class: "text-sm", "Downloading {p.os}{pct}" } };
+        return rsx! { span { class: "text-sm", "下载中 {p.os}{pct}" } };
     }
     rsx! {
         button { class: cls, r#type: "button", "aria-label": "Get {p.os} for {p.name}",
@@ -568,22 +568,22 @@ fn ToolColumn(vertical: bool, onwidth: Option<EventHandler<f64>>) -> Element {
         vec![]
     } else {
         match platform.as_str() {
-            "tvos" => vec![("tv", "tv", "TV / home", None), ("volup", "volume-2", "Volume up", None), ("voldown", "volume-1", "Volume down", None), ("mute", "bell-off", "Mute", None), ("menu", "arrow-left", "Back (Esc)", None), ("playpause", "play", "Play / Pause", None)],
+            "tvos" => vec![("tv", "tv", "TV / home", None), ("volup", "volume-2", "音量加", None), ("voldown", "volume-1", "音量减", None), ("mute", "bell-off", "静音", None), ("menu", "arrow-left", "返回 (Esc)", None), ("playpause", "play", "Play / Pause", None)],
             "watchos" | "xros" => vec![
-                ("home", "circle-dot", "Digital Crown: press", None),
-                ("crown-up", "chevron-up", "Digital Crown: turn up", Some(json!({"t": "crown", "d": -120}))),
-                ("crown-down", "chevron-down", "Digital Crown: turn down", Some(json!({"t": "crown", "d": 120}))),
-                ("side", "lock", if platform == "xros" { "Top button" } else { "Side button" }, None),
+                ("home", "circle-dot", "数码表冠：按下", None),
+                ("crown-up", "chevron-up", "数码表冠：上转", Some(json!({"t": "crown", "d": -120}))),
+                ("crown-down", "chevron-down", "数码表冠：下转", Some(json!({"t": "crown", "d": 120}))),
+                ("side", "lock", if platform == "xros" { "顶部按钮" } else { "侧边按钮" }, None),
             ],
-            _ => vec![("home", "house", "Home", None), ("lock", "lock", "Lock: the side button", None), ("volup", "volume-2", "Volume up", None), ("voldown", "volume-1", "Volume down", None), ("app-switcher", "layers", "App Switcher", Some(json!({"t": "sys", "a": "app_switcher"})))],
+            _ => vec![("home", "house", "主屏幕", None), ("lock", "lock", "锁定：侧边按钮", None), ("volup", "volume-2", "音量加", None), ("voldown", "volume-1", "音量减", None), ("app-switcher", "layers", "应用切换器", Some(json!({"t": "sys", "a": "app_switcher"})))],
         }
     };
     let gestures: Vec<(&'static str, &'static str, &'static str, Value)> = if !control {
         vec![]
     } else if platform == "ios" {
-        vec![("rotate-left", "rotate-ccw", "Rotate left", json!({"t": "rotate", "dir": "left"})), ("rotate-right", "rotate-cw", "Rotate right", json!({"t": "rotate", "dir": "right"}))]
+        vec![("rotate-left", "rotate-ccw", "向左旋转", json!({"t": "rotate", "dir": "left"})), ("rotate-right", "rotate-cw", "向右旋转", json!({"t": "rotate", "dir": "right"}))]
     } else if platform == "watchos" {
-        vec![("double-tap", "hand", "Double tap (hand gesture)", json!({"t": "sys", "a": "double_tap"})), ("wrist-flick", "waves-horizontal", "Wrist flick (hand gesture)", json!({"t": "sys", "a": "wrist_flick"}))]
+        vec![("double-tap", "hand", "双击（手势）", json!({"t": "sys", "a": "double_tap"})), ("wrist-flick", "waves-horizontal", "甩腕（手势）", json!({"t": "sys", "a": "wrist_flick"}))]
     } else {
         vec![]
     };
@@ -611,11 +611,11 @@ fn ToolColumn(vertical: bool, onwidth: Option<EventHandler<f64>>) -> Element {
     let has_siri = control && (platform == "ios" || platform == "tvos");
     let ios = control && platform == "ios";
     rsx! {
-        Toolbar { label: "Device tools", vertical,
+        Toolbar { label: "设备工具", vertical,
             class: if vertical { "flex flex-col items-center gap-2" } else { "flex flex-wrap items-center justify-center gap-1" },
             onresize: move |e: ResizeEvent| if let (Some(f), Ok(s)) = (onwidth, e.get_border_box_size()) { f.call(s.width) },
             if device_group {
-                div { class: pill, role: "group", "aria-label": "Device buttons",
+                div { class: pill, role: "group", "aria-label": "设备按钮",
                     for (i, (k, icon, label, msg)) in hw {
                         if let Some(m) = msg {
                             Tool { key: "{k}", index: i, icon, label, side, off, onclick: move |_| send(m.clone()) }
@@ -631,18 +631,18 @@ fn ToolColumn(vertical: bool, onwidth: Option<EventHandler<f64>>) -> Element {
                         Tool { key: "{k}", index: i, icon, label, side, off, onclick: move |_| send(m.clone()) }
                     }
                     if let Some(i) = pointer_i {
-                        Tool { index: i, icon: "mouse-pointer-2", label: "Pointer capture", tip: "The mouse drives the iPad's pointer", side, off, pressed: Some(pointer()),
+                        Tool { index: i, icon: "mouse-pointer-2", label: "指针捕获", tip: "鼠标驱动 iPad 的指针", side, off, pressed: Some(pointer()),
                             onclick: move |_| { let b = !pointer(); let mut pp = pointer; pp.set(b); if let Some(e) = engine.peek().clone() { e.act1("setPointer", b.into()) } } }
                     }
                     if let Some(i) = type_i {
-                        Tool { index: i, icon: "keyboard", label: "Type text into the device", side, off, onclick: move |_| { let mut ps = v.paste; ps.set(true) } }
+                        Tool { index: i, icon: "keyboard", label: "在设备中输入文字", side, off, onclick: move |_| { let mut ps = v.paste; ps.set(true) } }
                     }
                 }
                 if !vertical { div { class: sep, "aria-hidden": "true" } }
             }
             div { class: pill, role: "group", "aria-label": "This browser",
                 if let Some(i) = tab_i {
-                    Tool { index: i, icon: "arrow-right-to-line", label: "Send Tab to the device", tip: "Tab goes to the device until the screen loses the focus · F6 leaves it", side, off, pressed: Some(send_tab()),
+                    Tool { index: i, icon: "arrow-right-to-line", label: "发送 Tab 到设备", tip: "Tab goes to the device until the screen loses the focus · F6 leaves it", side, off, pressed: Some(send_tab()),
                         onclick: move |_| {
                             let mut st = send_tab;
                             st.set(true);
@@ -651,16 +651,16 @@ fn ToolColumn(vertical: bool, onwidth: Option<EventHandler<f64>>) -> Element {
                         }
                     }
                 }
-                Tool { index: sound_i, icon: snd_icon, label: "Sound in this browser", tip: "The device's sound in this browser", side, pressed: Some(sound()),
+                Tool { index: sound_i, icon: snd_icon, label: "此浏览器中的声音", tip: "此浏览器中的设备声音", side, pressed: Some(sound()),
                     onclick: move |_| if let Some(e) = engine.peek().clone() { if e.flag("soundOn") { e.act("soundStop") } else { e.act("soundStart") } } }
-                Tool { index: rec_i, icon: rec_icon, label: "Record the screen", tip: "Record the screen to a video file", side, pressed: Some(rec()), red: rec(),
+                Tool { index: rec_i, icon: rec_icon, label: "录制屏幕", tip: "录制屏幕到视频文件", side, pressed: Some(rec()), red: rec(),
                     onclick: move |_| if let Some(e) = engine.peek().clone() { e.act("toggleRec") } }
-                ToolLink { index: shot_i, icon: "camera", label: "Screenshot", tip: "Screenshot (PNG)", side, href: shot }
-                MenuButton { label: "More tools", index: Some(more_i), side, tip: "More tools", class: "btn ghost icon-sm muted hover:text-zinc-950 dark:hover:text-zinc-50",
+                ToolLink { index: shot_i, icon: "camera", label: "截图", tip: "截图（PNG）", side, href: shot }
+                MenuButton { label: "更多工具", index: Some(more_i), side, tip: "更多工具", class: "btn ghost icon-sm muted hover:text-zinc-950 dark:hover:text-zinc-50",
                     if has_siri { MenuItem { disabled: off, onclick: move |_| press("siri"), "Siri" } }
-                    if ios { MenuItem { disabled: off, onclick: move |_| press("action"), "Action button" } }
-                    if ios { MenuItem { disabled: off, onclick: move |_| send(json!({"t": "shake"})), "Shake" } }
-                    MenuItem { tip: "Every element's @ref drawn on it", onclick: move |_| download(&marks), "Screenshot with marks" }
+                    if ios { MenuItem { disabled: off, onclick: move |_| press("action"), "操作按钮" } }
+                    if ios { MenuItem { disabled: off, onclick: move |_| send(json!({"t": "shake"})), "摇动" } }
+                    MenuItem { tip: "Every element's @ref drawn on it", onclick: move |_| download(&marks), "带标注截图" }
                 }
             }
         }
@@ -794,14 +794,14 @@ fn PasteDialog(onclose: EventHandler<Option<String>>) -> Element {
     let mut t = use_signal(String::new);
     let tid = use_id("paste");
     rsx! {
-        Modal { title: "Type into the device", onclose: move |_| onclose.call(None),
+        Modal { title: "输入到设备", onclose: move |_| onclose.call(None),
             onsubmit: move |_| if !t().is_empty() { onclose.call(Some(t())) },
             footer: rsx! {
-                button { class: "btn ghost", r#type: "button", onclick: move |_| onclose.call(None), "Cancel" }
-                button { class: "btn", r#type: "submit", disabled: t().is_empty(), "Type it" }
+                button { class: "btn ghost", r#type: "button", onclick: move |_| onclose.call(None), "取消" }
+                button { class: "btn", r#type: "submit", disabled: t().is_empty(), "输入" }
             },
-            label { r#for: "{tid}", class: "mb-1.5 block text-xs font-medium muted", "Text to type" }
-            Tip { text: "US keyboard characters", class: "block",
+            label { r#for: "{tid}", class: "mb-1.5 block text-xs font-medium muted", "要输入的文字" }
+            Tip { text: "美式键盘字符", class: "block",
                 textarea { id: "{tid}", class: "input", rows: "5", autofocus: true, value: "{t}", oninput: move |e| t.set(e.value()) }
             }
         }
@@ -884,19 +884,19 @@ fn PairBox(partner: Phone, control: bool, first: bool) -> Element {
         div { class: "flex shrink-0 flex-col gap-1.5", order: "{order}", onmounted: move |e| put(0, e),
             div { class: "flex items-center gap-2 text-xs",
                 Tip { text: format!("{} · {}", partner.name, partner.model),
-                    a { href: "#/phone/{api::enc(&partner.id)}", "aria-label": "Open {partner.name}", class: "truncate font-medium hover:underline", "{partner.name}" }
+                    a { href: "#/phone/{api::enc(&partner.id)}", "aria-label": "打开 {partner.name}", class: "truncate font-medium hover:underline", "{partner.name}" }
                 }
                 DeviceState { state: partner.state.clone() }
             }
             div { class: "flex items-center gap-1.5",
                 div { class: "relative", line_height: "0",
                     canvas { class: "pairscreen", width: "198", height: "242", tabindex: "-1", role: "img",
-                        "aria-roledescription": "device screen", "aria-label": "{partner.name} screen", "aria-describedby": "{sid}",
+                        "aria-roledescription": "设备屏幕", "aria-label": "{partner.name} screen", "aria-describedby": "{sid}",
                         onmounted: move |e| put(1, e),
                     }
                     div { class: "pointer-events-none absolute inset-0 grid place-items-center rounded-[var(--sr,24px)] bg-black/55 text-xs text-white",
-                        hidden: word == "Running", "aria-hidden": "true", onmounted: move |e| put(2, e),
-                        if word == "Off" { "Off" } else { "{word}…" }
+                        hidden: word == "运行中", "aria-hidden": "true", onmounted: move |e| put(2, e),
+                        if word == "已关闭" { "已关闭" } else { "{word}…" }
                     }
                     span { id: "{sid}", class: "sr-only", "{word}" }
                 }
@@ -904,13 +904,13 @@ fn PairBox(partner: Phone, control: bool, first: bool) -> Element {
                     div { onmounted: move |e| put(3, e),
                         Toolbar { label: "{partner.name} buttons", vertical: true, class: "flex flex-col gap-0.5",
                             if watch {
-                                {hold("home", "circle-dot", "Digital Crown: press", 1)}
-                                Tool { index: 2, icon: "chevron-up", label: "Digital Crown: turn up", side: "bottom", off, class: small, onclick: move |_| send(json!({"t": "crown", "d": -120})) }
-                                Tool { index: 3, icon: "chevron-down", label: "Digital Crown: turn down", side: "bottom", off, class: small, onclick: move |_| send(json!({"t": "crown", "d": 120})) }
-                                {hold("side", "lock", "Side button", 4)}
+                                {hold("home", "circle-dot", "数码表冠：按下", 1)}
+                                Tool { index: 2, icon: "chevron-up", label: "数码表冠：上转", side: "bottom", off, class: small, onclick: move |_| send(json!({"t": "crown", "d": -120})) }
+                                Tool { index: 3, icon: "chevron-down", label: "数码表冠：下转", side: "bottom", off, class: small, onclick: move |_| send(json!({"t": "crown", "d": 120})) }
+                                {hold("side", "lock", "侧边按钮", 4)}
                             } else {
-                                {hold("home", "house", "Home", 1)}
-                                {hold("lock", "lock", "Side button", 2)}
+                                {hold("home", "house", "主屏幕", 1)}
+                                {hold("lock", "lock", "侧边按钮", 2)}
                             }
                         }
                     }

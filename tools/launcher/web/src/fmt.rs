@@ -20,10 +20,10 @@ pub fn secs(s: f64) -> String {
 }
 pub fn ago(unix: f64) -> String {
     let d = (crate::api::now_s() - unix).max(0.0);
-    if d < 60.0 { "just now".into() } else if d < 3600.0 { format!("{} min ago", (d / 60.0) as u64) } else if d < 86400.0 { format!("{} h ago", (d / 3600.0) as u64) } else { format!("{} days ago", (d / 86400.0) as u64) }
+    if d < 60.0 { "刚刚".into() } else if d < 3600.0 { format!("{} min ago", (d / 60.0) as u64) } else if d < 86400.0 { format!("{} h ago", (d / 3600.0) as u64) } else { format!("{} days ago", (d / 86400.0) as u64) }
 }
 pub fn state_label(s: &str) -> String {
-    match s { "running" => "Running", "starting" => "Starting", "stopping" => "Stopping", "paused" => "Paused", "off" => "Off", o => o }.to_string()
+    match s { "running" => "运行中", "starting" => "启动中", "stopping" => "停止中", "paused" => "已暂停", "off" => "已关闭", o => o }.to_string()
 }
 pub fn plural(n: usize, w: &str) -> String {
     format!("{n} {w}{}", if n == 1 { "" } else { "s" })

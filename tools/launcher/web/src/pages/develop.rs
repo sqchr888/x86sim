@@ -50,7 +50,7 @@ pub fn Develop() -> Element {
         match api::post("/api/hub/develop/start", b).await { Ok(_) => { show_log.set(true); toast(format!("Setup started: {kind}")); } Err(e) => toast_err(e) }
         data.reload();
     }); };
-    let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Develop" } Busy { text: "Checking the toolchain…" } } } };
+    let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "开发" } Busy { text: "Checking the toolchain…" } } } };
     let pieces = v["pieces"].as_array().cloned().unwrap_or_default();
     let job = v["job"].clone();
     let busy = job["running"] == true;
@@ -62,15 +62,15 @@ pub fn Develop() -> Element {
     let log: String = v["log"].as_str().unwrap_or("").lines().rev().take(400).collect::<Vec<_>>().into_iter().rev().map(|l| l.rsplit('\r').find(|s| !s.trim().is_empty()).unwrap_or("")).collect::<Vec<_>>().join("\n");
     rsx! {
         Page {
-            PageHeader { title: "Develop", button { class: "btn outline", r#type: "button", onclick: move |_| data.reload(), Icon { name: "refresh-cw" } "Check again" } }
-            Section { title: "Toolchain", list: true,
+            PageHeader { title: "开发", button { class: "btn outline", r#type: "button", onclick: move |_| data.reload(), Icon { name: "refresh-cw" } "再次检查" } }
+            Section { title: "工具链", list: true,
                 actions: rsx! {
                     div { class: "flex flex-wrap items-center gap-2",
                         Tip { text: if signed_in { format!("Xcode {xcode} from Apple, then its SDK") } else { "Needs a sign-in: Settings › Apple Account".into() },
-                            button { class: "btn outline sm", r#type: "button", disabled: busy || !signed_in, onclick: move |_| start("xcode".into(), json!({"keep_xip": keep()})), Icon { name: "download" } "Download Xcode" }
+                            button { class: "btn outline sm", r#type: "button", disabled: busy || !signed_in, onclick: move |_| start("xcode".into(), json!({"keep_xip": keep()})), Icon { name: "download" } "下载 Xcode" }
                         }
-                        label { class: "flex cursor-pointer items-center gap-1.5 text-xs text-zinc-600 select-none dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
-                        Tip { text: "Build a new app end to end", button { class: "btn outline sm", r#type: "button", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
+                        label { class: "flex cursor-pointer items-center gap-1.5 text-xs text-zinc-600 select-none dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "保留 .xip" }
+                        Tip { text: "端到端构建新应用", button { class: "btn outline sm", r#type: "button", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "验证" } }
                         Tip { text: "Re-register the SDK, rewrite the tool files (after a Swift or x86Sim update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
                     }
                 },
@@ -82,20 +82,20 @@ pub fn Develop() -> Element {
                         let fix = p["fix"].as_str().unwrap_or("").to_string();
                         let name = p["title"].as_str().unwrap_or("").to_string();
                         let line = terse(&detail);
-                        let (word, tone) = match state.as_str() { "ok" => ("Ready", "success"), "warn" => ("Optional", "warning"), "stale" => ("Update", "warning"), _ => ("Needed", "error") };
+                        let (word, tone) = match state.as_str() { "ok" => ("就绪", "success"), "warn" => ("可选", "warning"), "stale" => ("更新", "warning"), _ => ("需要", "error") };
                         let btn_cls = if state == "warn" { "btn outline sm" } else { "btn sm" };
                         let action: Element = if busy { rsx! {} } else {
                             let (i2, s2) = (id.clone(), state.clone());
                             match (id.as_str(), state.as_str()) {
-                                ("swift", "missing" | "stale") => rsx! { Tip { text: format!("Swift {swift} from swift.org · 1.1 GB"), button { class: btn_cls, "aria-label": "Install {name}", onclick: move |_| start("swift".into(), json!({})), Icon { name: "download" } "Install" } } },
-                                ("xtool", s) if s != "ok" => rsx! { Tip { text: "xtool, rcodesign, ipsw, pymobiledevice3 · about 7 min", button { class: btn_cls, "aria-label": if s2 == "missing" { format!("Install {name}") } else { format!("Update {name}") }, onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } if s2 == "missing" { "Install" } else { "Update" } } } },
-                                ("sysroot", s) if s != "ok" => rsx! { Tip { text: "From an iPhone or Apple's iOS update · about 7 GB while it builds", button { class: btn_cls, "aria-label": "Install {name}", onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } "Install" } } },
-                                ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: btn_cls, "aria-label": if s2 == "stale" { format!("Update {name}") } else { format!("Install {name}") }, onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "Update" } else { "Install" } } } },
-                                ("tools", _) => rsx! { Tip { text: "Rewritten for this x86Sim · nothing downloaded", button { class: btn_cls, "aria-label": "Update {name}", onclick: move |_| start("repair".into(), json!({})), Icon { name: "refresh-cw" } "Update" } } },
-                                ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: btn_cls, "aria-label": "Install {name}", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "Install" } } },
-                                (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: btn_cls, "aria-label": "Install {name}", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "Install" } },
-                                ("device", s) if s != "ok" && fix.contains("account login") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in" } } },
-                                ("packages", "missing") => { let f = fix.clone(); rsx! { Tip { text: fix.clone(), button { class: "btn outline sm", onclick: move |_| copy(f.clone()), Icon { name: "copy" } "Copy command" } } } }
+                                ("swift", "missing" | "stale") => rsx! { Tip { text: format!("Swift {swift} from swift.org · 1.1 GB"), button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start("swift".into(), json!({})), Icon { name: "download" } "安装" } } },
+                                ("xtool", s) if s != "ok" => rsx! { Tip { text: "xtool, rcodesign, ipsw, pymobiledevice3 · about 7 min", button { class: btn_cls, "aria-label": if s2 == "missing" { format!("安装 {name}") } else { format!("更新 {name}") }, onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } if s2 == "missing" { "安装" } else { "更新" } } } },
+                                ("sysroot", s) if s != "ok" => rsx! { Tip { text: "From an iPhone or Apple's iOS update · about 7 GB while it builds", button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } "安装" } } },
+                                ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: btn_cls, "aria-label": if s2 == "stale" { format!("更新 {name}") } else { format!("安装 {name}") }, onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "更新" } else { "安装" } } } },
+                                ("tools", _) => rsx! { Tip { text: "Rewritten for this x86Sim · nothing downloaded", button { class: btn_cls, "aria-label": "更新 {name}", onclick: move |_| start("repair".into(), json!({})), Icon { name: "refresh-cw" } "更新" } } },
+                                ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "安装" } } },
+                                (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "安装" } },
+                                ("device", s) if s != "ok" && fix.contains("账户登录") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "登录" } } },
+                                ("packages", "missing") => { let f = fix.clone(); rsx! { Tip { text: fix.clone(), button { class: "btn outline sm", onclick: move |_| copy(f.clone()), Icon { name: "copy" } "复制命令" } } } }
                                 _ => rsx! {},
                             }
                         };
@@ -105,8 +105,8 @@ pub fn Develop() -> Element {
                                 trailing: rsx! { Badge { tone, "{word}" } {action} },
                                 below: (if id == "sdk" && state != "ok" { rsx! {
                                     form { class: "flex flex-wrap items-center gap-2", onsubmit: move |e| { e.prevent_default(); start("sdk".into(), json!({"xip": xp.trim()})) },
-                                        input { class: "input sm min-w-0 flex-1", "aria-label": "Xcode .xip path", autocomplete: "off", spellcheck: "false", placeholder: "/path/to/Xcode_27.xip…", value: "{xip_path}", oninput: move |e| xip.set(Some(e.value())) }
-                                        Tip { text: "From Xcode's .xip on this machine · about 3 GB", button { class: "btn sm", r#type: "submit", disabled: xip_path.trim().is_empty() || busy, "Build SDK" } }
+                                        input { class: "input sm min-w-0 flex-1", "aria-label": "Xcode .xip 路径", autocomplete: "off", spellcheck: "false", placeholder: "/path/to/Xcode_27.xip…", value: "{xip_path}", oninput: move |e| xip.set(Some(e.value())) }
+                                        Tip { text: "From Xcode's .xip on this machine · about 3 GB", button { class: "btn sm", r#type: "submit", disabled: xip_path.trim().is_empty() || busy, "构建 SDK" } }
                                     }
                                 } } else { rsx! {} })
                             }
@@ -127,14 +127,14 @@ pub fn Develop() -> Element {
                         rsx! {
                             Row { icon: jicon, title, detail,
                                 trailing: rsx! {
-                                    if busy { button { class: "btn outline sm", r#type: "button", "aria-label": "Cancel the {kind} setup", onclick: move |_| { spawn(async move { if let Err(e) = api::post("/api/hub/develop/cancel", json!({})).await { toast_err(e) } data.reload(); }); }, "Cancel" } }
-                                    if v["sign_in_expired"] == true { Tip { text: "Settings › Apple Account", button { class: "btn sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in again" } } }
-                                    button { class: "btn outline sm", r#type: "button", "aria-expanded": "{show_log()}", "aria-controls": "dev-log", onclick: move |_| show_log.set(!show_log()), if show_log() { "Hide log" } else { "Show log" } }
+                                    if busy { button { class: "btn outline sm", r#type: "button", "aria-label": "Cancel the {kind} setup", onclick: move |_| { spawn(async move { if let Err(e) = api::post("/api/hub/develop/cancel", json!({})).await { toast_err(e) } data.reload(); }); }, "取消" } }
+                                    if v["sign_in_expired"] == true { Tip { text: "Settings › Apple Account", button { class: "btn sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "重新登录" } } }
+                                    button { class: "btn outline sm", r#type: "button", "aria-expanded": "{show_log()}", "aria-controls": "dev-log", onclick: move |_| show_log.set(!show_log()), if show_log() { "Hide log" } else { "显示日志" } }
                                 },
                                 below: rsx! {
                                     div { class: "flex flex-col gap-2",
                                         if busy { Bar { value: Some(job["progress"].as_f64().unwrap_or(0.0).max(0.03)), label: "Setting up {kind}" } }
-                                        if show_log() { pre { id: "dev-log", tabindex: "0", role: "log", "aria-label": "Setup log", "aria-live": "off", class: "max-h-64 overflow-auto rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
+                                        if show_log() { pre { id: "dev-log", tabindex: "0", role: "log", "aria-label": "设置日志", "aria-live": "off", class: "max-h-64 overflow-auto rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
                                     }
                                 }
                             }

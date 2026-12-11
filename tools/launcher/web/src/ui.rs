@@ -130,7 +130,7 @@ pub fn focus(m: Option<Rc<MountedData>>) {
 pub fn copy(text: String) {
     spawn(async move {
         if crate::api::copy_text(&text).await {
-            toast("Copied")
+            toast("已复制")
         } else {
             toast_err("Couldn't copy")
         }
@@ -435,7 +435,7 @@ pub fn ErrorLine(#[props(into)] text: String, action: Option<Element>, #[props(d
     }
 }
 
-/// A button that runs a check: while it runs it says so (a turning icon, "Checking…", busy, not pressable again)
+/// A button that runs a check: while it runs it says so (a turning icon, "检查中…", busy, not pressable again)
 /// and a status line tells assistive technology; `busy` is the caller's (it knows when the check ended)
 #[component]
 pub fn CheckButton(
@@ -450,9 +450,9 @@ pub fn CheckButton(
             "aria-label": if aria_label.is_empty() { None } else { Some(if busy { format!("{aria_label}, checking") } else { aria_label.clone() }) },
             onclick: move |_| onclick.call(()),
             Icon { name: "refresh-cw", class: if busy { "motion-safe:animate-spin" } else { "" } }
-            if busy { "Checking…" } else { "{label}" }
+            if busy { "检查中…" } else { "{label}" }
         }
-        if busy { SrOnly { text: "Checking…", live: true } }
+        if busy { SrOnly { text: "检查中…", live: true } }
     }
 }
 
@@ -492,7 +492,7 @@ pub fn Empty(#[props(into)] text: String, action: Option<Element>) -> Element {
 pub fn Skeleton(#[props(default = 3)] rows: usize) -> Element {
     rsx! {
         div { class: "card divide-y", "aria-busy": "true",
-            SrOnly { text: "Loading…", live: true }
+            SrOnly { text: "加载中…", live: true }
             for i in 0..rows { div { key: "{i}", class: "h-11 bg-zinc-50 motion-safe:animate-pulse dark:bg-zinc-800/40" } }
         }
     }
@@ -990,7 +990,7 @@ pub fn Modal(
             div { class: "flex max-h-[calc(100dvh-2rem)] flex-col", onclick: move |e| e.stop_propagation(),
                 div { class: "flex shrink-0 items-center gap-3 border-b px-5 py-3.5",
                     h2 { id: "{hid}", class: "flex-1 text-base font-semibold tracking-tight text-balance", "{title}" }
-                    button { class: "btn ghost icon-sm", r#type: "button", "aria-label": "Close", disabled: busy,
+                    button { class: "btn ghost icon-sm", r#type: "button", "aria-label": "关闭", disabled: busy,
                         onclick: move |_| onclose.call(()),
                         Icon { name: "x" }
                     }

@@ -79,7 +79,7 @@ impl std::fmt::Display for ApiError {
 impl std::error::Error for ApiError {}
 
 fn js_err(e: JsValue) -> ApiError {
-    ApiError { status: 0, message: e.as_string().or_else(|| js_sys::Reflect::get(&e, &"message".into()).ok().and_then(|m| m.as_string())).unwrap_or_else(|| "network error".into()) }
+    ApiError { status: 0, message: e.as_string().or_else(|| js_sys::Reflect::get(&e, &"message".into()).ok().and_then(|m| m.as_string())).unwrap_or_else(|| "网络错误".into()) }
 }
 
 async fn request(path: &str, body: Option<&Value>) -> Result<Value, ApiError> {

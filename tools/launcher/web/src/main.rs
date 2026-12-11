@@ -43,7 +43,7 @@ struct StartPhone(Option<String>);
 pub struct Hub {
     pub me: Signal<Me>,
     pub phones: Signal<Vec<Phone>>,
-    /// the device list has been read once (until then: no "No devices")
+    /// the device list has been read once (until then: no "没有设备")
     pub loaded: Signal<bool>,
     pub hub: Signal<Option<HubState>>,
     /// a device dialog to show (pages/dialogs.rs)
@@ -89,9 +89,9 @@ fn App() -> Element {
         Toasts {}
         TipLayer {}
         match &*me.read() {
-            None => rsx! { div { class: "grid h-full place-items-center", Busy { text: "Loading…" } } },
+            None => rsx! { div { class: "grid h-full place-items-center", Busy { text: "加载中…" } } },
             Some(Err(e)) => {
-                let (t, s) = if e.status == 401 { ("This link needs a valid token", "Expired or revoked".to_string()) } else { ("Can't reach the server", e.message.clone()) };
+                let (t, s) = if e.status == 401 { ("此链接需要有效的令牌", "已过期或已撤销".to_string()) } else { ("无法连接服务器", e.message.clone()) };
                 rsx! {
                     document::Title { "{t} · x86Sim" }
                     main { class: "grid h-full place-items-center p-8 text-center",
@@ -247,7 +247,7 @@ fn Shell() -> Element {
     rsx! {
         a { href: "#content", class: "sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 dark:bg-zinc-900",
             onclick: move |e| { e.prevent_default(); focus(MAIN.peek().clone()); },
-            "Skip to content"
+            "跳到正文"
         }
         div { class: "flex h-full",
             if owner {
@@ -266,7 +266,7 @@ fn Shell() -> Element {
                             }
                         }
                     }
-                    nav { "aria-label": "Pages", class: "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2",
+                    nav { "aria-label": "页面", class: "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2",
                         for (target, label, icon) in pages()[..4].iter().cloned() {
                             NavLink { key: "{label}", target, label, icon, onpick: move |_| close_nav(false) }
                         }
@@ -277,7 +277,7 @@ fn Shell() -> Element {
                             r#type: "button", "aria-haspopup": "dialog", "data-share": "1",
                             onclick: move |_| { close_nav(false); let mut s = h.share; s.set(Some(if let Route::Phone { id } = current() { Some(id) } else { None })); },
                             Icon { name: "share-2", class: "size-4" }
-                            span { class: "flex-1", "Share" }
+                            span { class: "flex-1", "分享" }
                         }
                         for (target, label, icon) in pages()[4..].iter().cloned() {
                             NavLink { key: "{label}", target, label, icon, onpick: move |_| close_nav(false) }
@@ -293,7 +293,7 @@ fn Shell() -> Element {
                 // are the pages' own (a device's: its header row, PhoneView).
                 header { class: if owner { "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4 lg:hidden" } else { "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4" },
                     if owner {
-                        button { class: "btn ghost icon-sm", r#type: "button", "aria-label": "Pages", "aria-expanded": "{nav()}", "aria-controls": "pages",
+                        button { class: "btn ghost icon-sm", r#type: "button", "aria-label": "页面", "aria-expanded": "{nav()}", "aria-controls": "pages",
                             onmounted: move |e| pages_btn.set(Some(e.data())),
                             onclick: move |_| { nav.set(true); spawn(async move { gloo_timers::future::TimeoutFuture::new(0).await; if let Some(m) = close_btn.peek().clone() { let _ = m.set_focus(true).await; } }); },
                             Icon { name: "menu" }
@@ -302,7 +302,7 @@ fn Shell() -> Element {
                     } else {
                         span { class: "font-semibold", "x86Sim" }
                         div { class: "flex-1" }
-                        span { class: "rounded-md border px-2 py-0.5 text-xs text-zinc-600 dark:text-zinc-400", if me.role == "control" { "Watch and drive" } else { "Watch only" } }
+                        span { class: "rounded-md border px-2 py-0.5 text-xs text-zinc-600 dark:text-zinc-400", if me.role == "control" { "观看并控制" } else { "仅观看" } }
                     }
                 }
                 main { id: "content", tabindex: "-1", class: "relative min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",
@@ -325,12 +325,12 @@ static MAIN: GlobalSignal<Option<Rc<MountedData>>> = Signal::global(|| None);
 /// Pages in the sidebar: daily ones first, Setup and Settings at the foot
 fn pages() -> [(Route, &'static str, &'static str); 6] {
     [
-        (Route::Devices {}, "Devices", "layout-grid"),
-        (Route::Develop {}, "Develop", "hammer"),
-        (Route::Versions {}, "Versions", "download"),
-        (Route::Pretranslate {}, "Pre-translate", "zap"),
-        (Route::Setup {}, "Setup", "wrench"),
-        (Route::Settings {}, "Settings", "settings-2"),
+        (Route::Devices {}, "设备", "layout-grid"),
+        (Route::Develop {}, "开发", "hammer"),
+        (Route::Versions {}, "版本", "download"),
+        (Route::Pretranslate {}, "预翻译", "zap"),
+        (Route::Setup {}, "设置向导", "wrench"),
+        (Route::Settings {}, "设置", "settings-2"),
     ]
 }
 
@@ -375,7 +375,7 @@ fn SidebarFoot() -> Element {
             match api::post(&format!("/api/hub/update/{what}"), serde_json::json!({})).await {
                 Ok(_) => {
                     if what == "restart" {
-                        toast("Restarting x86Sim…")
+                        toast("正在重启 x86Sim…")
                     }
                 }
                 Err(e) => toast_err(e),
@@ -390,7 +390,7 @@ fn SidebarFoot() -> Element {
         if t > 0.0 {
             format!("Pre-translating · {}%", (d / t * 100.0).round())
         } else {
-            "Pre-translating".into()
+            "预翻译中".into()
         }
     } else {
         String::new()
@@ -398,16 +398,16 @@ fn SidebarFoot() -> Element {
     rsx! {
         div { class: "flex flex-col gap-2 border-t p-3 text-xs",
             if u.check && u.phase == "available" { button { class: "btn sm", r#type: "button", onclick: move |_| act("download"), Icon { name: "download" } "Update to {tag}" } }
-            if u.phase == "downloading" { div { class: "flex flex-col gap-1", span { "Downloading {tag} · {pct}%" } Bar { value: u.progress, label: "Downloading {tag}" } } }
+            if u.phase == "downloading" { div { class: "flex flex-col gap-1", span { "下载中 {tag} · {pct}%" } Bar { value: u.progress, label: "下载中 {tag}" } } }
             if u.phase == "ready" {
-                Tip { text: if s.running > 0 { "Running devices keep running" } else { "" },
+                Tip { text: if s.running > 0 { "运行中的设备保持运行" } else { "" },
                     button { class: "btn sm w-full", r#type: "button", onclick: move |_| act("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" }
                 }
             }
             if !aot_line.is_empty() { span { class: "text-zinc-600 dark:text-zinc-400", "{aot_line}" } }
             span { class: "flex items-center gap-2 text-zinc-600 dark:text-zinc-400",
                 Dot { state: if s.running > 0 { "running" } else { "off" } }
-                if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "Nothing running" }
+                if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "没有正在运行的设备" }
             }
         }
     }

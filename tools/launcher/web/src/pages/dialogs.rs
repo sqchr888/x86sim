@@ -68,7 +68,7 @@ fn AddDevice(onclose: EventHandler<()>) -> Element {
     let rt = use_signal(String::new);
     let mut name = use_signal(String::new);
     let (mut req, busy, err) = use_request(move |r| {
-        toast(format!("{} added", r["name"].as_str().unwrap_or("Device")));
+        toast(format!("{} added", r["name"].as_str().unwrap_or("设备")));
         h.reload();
         onclose.call(());
         go(Route::phone(r["id"].as_str().unwrap_or("")));
@@ -93,24 +93,24 @@ fn AddDevice(onclose: EventHandler<()>) -> Element {
     };
     let mm = m.clone();
     rsx! {
-        Modal { title: "Add a device", onclose, busy, onsubmit: create,
+        Modal { title: "添加设备", onclose, busy, onsubmit: create,
             footer: rsx! {
-                if busy { Busy { text: "Setting it up…" } }
-                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "Cancel" }
-                Tip { text: if can { "First start takes a few minutes" } else { "Pick an installed version first" },
-                    button { class: "btn", r#type: "submit", "aria-disabled": "{!can}", Icon { name: "plus" } "Add device" }
+                if busy { Busy { text: "正在设置…" } }
+                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "取消" }
+                Tip { text: if can { "首次启动需要几分钟" } else { "Pick an installed version first" },
+                    button { class: "btn", r#type: "submit", "aria-disabled": "{!can}", Icon { name: "plus" } "添加设备" }
                 }
             },
-            if models.get().is_none() { Busy { text: "Reading…" } } else {
+            if models.get().is_none() { Busy { text: "读取中…" } } else {
                 div { class: "grid gap-4",
-                    FormField { label: "Model", for_id: "add-model",
+                    FormField { label: "型号", for_id: "add-model",
                         Pick { id: "add-model", autofocus: true, items, value: mm.as_ref().and_then(|m| m["name"].as_str()).unwrap_or("").to_string(), onchange: move |v| model.set(v), class: "w-full" }
                     }
                     FormField { label: "{pname} version", for_id: "add-version",
                         {version_field(mm.clone(), pick.clone(), rt, models)}
                     }
-                    FormField { label: "Name", for_id: "add-name",
-                        input { id: "add-name", class: "input", placeholder: "Optional", maxlength: "60", autocomplete: "off", spellcheck: "false", value: "{name}", oninput: move |e| name.set(e.value()),
+                    FormField { label: "名称", for_id: "add-name",
+                        input { id: "add-name", class: "input", placeholder: "可选", maxlength: "60", autocomplete: "off", spellcheck: "false", value: "{name}", oninput: move |e| name.set(e.value()),
                             "aria-invalid": "{!err.is_empty()}", "aria-describedby": (!err.is_empty()).then_some("add-err") }
                     }
                     if !err.is_empty() { ErrorLine { id: "add-err", text: err.clone() } }
@@ -134,8 +134,8 @@ fn version_field(m: Option<Value>, pick: String, mut rt: Signal<String>, models:
     if d.is_null() {
         return rsx! {
             div { id: "add-version", class: "flex items-center justify-between gap-3 rounded-lg border bg-zinc-50/80 px-3 py-2 dark:bg-zinc-950/50",
-                span { class: "text-sm text-zinc-600 dark:text-zinc-400", "Not downloaded" }
-                button { class: "btn outline sm", r#type: "button", onclick: move |_| { let mut h = hub().dialog; h.set(None); go(Route::Versions {}); }, Icon { name: "download" } "Versions" }
+                span { class: "text-sm text-zinc-600 dark:text-zinc-400", "未下载" }
+                button { class: "btn outline sm", r#type: "button", onclick: move |_| { let mut h = hub().dialog; h.set(None); go(Route::Versions {}); }, Icon { name: "download" } "版本" }
             }
         };
     }
@@ -143,14 +143,14 @@ fn version_field(m: Option<Value>, pick: String, mut rt: Signal<String>, models:
     if let Some(f) = d["fetch"].as_object() {
         let phase = f.get("phase").and_then(|v| v.as_str()).unwrap_or("");
         let pct = f.get("pct").and_then(|v| v.as_f64());
-        let line = match (phase, pct) { ("downloading", Some(p)) => format!("Downloading · {}%", p.round()), ("decrypting", _) => "Decrypting…".into(), ("unpacking", _) => "Unpacking…".into(), _ => "Downloading…".into() };
-        return rsx! { div { id: "add-version", class: "flex w-full flex-col gap-1.5 rounded-lg border bg-zinc-50/80 px-3 py-2.5 text-xs text-zinc-600 dark:bg-zinc-950/50 dark:text-zinc-400", span { class: "tabular-nums", "{label} · {line}" } Bar { value: pct.map(|p| p / 100.0), label: "Downloading {label}" } } };
+        let line = match (phase, pct) { ("downloading", Some(p)) => format!("Downloading · {}%", p.round()), ("decrypting", _) => "解密中…".into(), ("unpacking", _) => "解压中…".into(), _ => "下载中…".into() };
+        return rsx! { div { id: "add-version", class: "flex w-full flex-col gap-1.5 rounded-lg border bg-zinc-50/80 px-3 py-2.5 text-xs text-zinc-600 dark:bg-zinc-950/50 dark:text-zinc-400", span { class: "tabular-nums", "{label} · {line}" } Bar { value: pct.map(|p| p / 100.0), label: "下载中 {label}" } } };
     }
     rsx! {
         div { id: "add-version", class: "flex items-center justify-between gap-3 rounded-lg border bg-zinc-50/80 px-3 py-2 dark:bg-zinc-950/50",
-            span { class: "text-sm text-zinc-600 dark:text-zinc-400", "Not downloaded" }
+            span { class: "text-sm text-zinc-600 dark:text-zinc-400", "未下载" }
             button { class: "btn outline sm", r#type: "button", onclick: move |_| { let (b, l) = (build.clone(), label.clone()); spawn(async move { if let Err(e) = api::post("/api/hub/runtimes/fetch", json!({"build": b, "label": l})).await { toast_err(e) } models.reload(); }); },
-                Icon { name: "download" } "Download {label}"
+                Icon { name: "download" } "下载 {label}"
             }
         }
     }
@@ -169,14 +169,14 @@ fn Rename(phone: Phone, onclose: EventHandler<()>) -> Element {
     let cur = phone.name.clone();
     let ok = !name().trim().is_empty() && name().trim() != cur && !busy;
     rsx! {
-        Modal { title: "Rename {phone.name}", onclose, busy,
+        Modal { title: "重命名 {phone.name}", onclose, busy,
             onsubmit: move |_| if ok { req.call(api::phone_path(&id, "rename"), json!({"name": name()})); },
             footer: rsx! {
-                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "Cancel" }
-                button { class: "btn", r#type: "submit", disabled: !ok, "Rename" }
+                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "取消" }
+                button { class: "btn", r#type: "submit", disabled: !ok, "重命名" }
             },
             div { class: "grid gap-2",
-                FormField { label: "Name", for_id: "ren-name",
+                FormField { label: "名称", for_id: "ren-name",
                     input { id: "ren-name", class: "input", autofocus: true, maxlength: "60", autocomplete: "off", spellcheck: "false", required: true, value: "{name}", oninput: move |e| name.set(e.value()),
                         "aria-invalid": "{!err.is_empty()}", "aria-describedby": (!err.is_empty()).then_some("ren-err") }
                 }
@@ -192,7 +192,7 @@ fn Remove(phone: Phone, onclose: EventHandler<()>) -> Element {
     let id = phone.id.clone();
     let plan = use_resource({ let id = id.clone(); move || { let id = id.clone(); async move { api::get_json(&api::phone_path(&id, "remove")).await } } });
     let (mut req, busy, err) = use_request(move |r| {
-        toast(r["message"].as_str().unwrap_or("Removed").to_string());
+        toast(r["message"].as_str().unwrap_or("已移除").to_string());
         h.reload();
         onclose.call(());
         if matches!(crate::current(), Route::Phone { .. }) {
@@ -204,23 +204,23 @@ fn Remove(phone: Phone, onclose: EventHandler<()>) -> Element {
         Some(Ok(v)) => {
             let b = v["bytes"].as_f64().unwrap_or(0.0);
             let paths: Vec<String> = v["paths"].as_array().cloned().unwrap_or_default().iter().filter_map(|x| x.as_str().map(String::from)).collect();
-            let block = if v["default"] == true { "The main device stays" } else if v["running"] == true { "Stop it first" } else { "" };
-            (format!("Apps, data and settings · {}", if b < 1e6 { "under 1 MB".into() } else { crate::fmt::gb(b) }), paths.join("\n"), block)
+            let block = if v["default"] == true { "主设备保留" } else if v["running"] == true { "请先停止它" } else { "" };
+            (format!("Apps, data and settings · {}", if b < 1e6 { "小于 1 MB".into() } else { crate::fmt::gb(b) }), paths.join("\n"), block)
         }
         Some(Err(e)) => (e.message.clone(), String::new(), "x"),
         None => (String::new(), String::new(), "x"),
     };
     rsx! {
-        Modal { title: "Remove {phone.name}?", onclose, busy, alert: true,
+        Modal { title: "移除 {phone.name}?", onclose, busy, alert: true,
             footer: rsx! {
-                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy, onclick: move |_| onclose.call(()), "Cancel" }
+                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy, onclick: move |_| onclose.call(()), "取消" }
                 Tip { text: if block == "x" { "" } else { block },
-                    button { class: "btn danger", r#type: "button", disabled: !block.is_empty() || busy, onclick: move |_| { req.call(api::phone_path(&id, "remove"), json!({})); }, Icon { name: "trash" } "Remove" }
+                    button { class: "btn danger", r#type: "button", disabled: !block.is_empty() || busy, onclick: move |_| { req.call(api::phone_path(&id, "remove"), json!({})); }, Icon { name: "trash" } "移除" }
                 }
             },
             div { class: "flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-400",
-                if p.is_none() { Busy { text: "Measuring…" } } else { Tip { text: tip, "{detail}" } }
-                if busy { Busy { text: "Removing…" } }
+                if p.is_none() { Busy { text: "测量中…" } } else { Tip { text: tip, "{detail}" } }
+                if busy { Busy { text: "移除中…" } }
                 if !err.is_empty() { ErrorLine { text: err.clone() } }
             }
         }
@@ -232,19 +232,19 @@ fn CloneDevice(phone: Phone, onclose: EventHandler<()>) -> Element {
     let h = hub();
     let mut name = use_signal(|| format!("{} copy", phone.name));
     let (mut req, busy, err) = use_request(move |r| {
-        toast(r["message"].as_str().unwrap_or("Cloned").to_string());
+        toast(r["message"].as_str().unwrap_or("已克隆").to_string());
         h.reload();
         onclose.call(());
     });
     let id = phone.id.clone();
     let ok = !name().trim().is_empty() && !busy;
     rsx! {
-        Modal { title: "Clone {phone.name}", onclose, busy,
+        Modal { title: "克隆 {phone.name}", onclose, busy,
             onsubmit: move |_| if ok { req.call(api::phone_path(&id, "clone"), json!({"name": name()})); },
             footer: rsx! {
-                if busy { Busy { text: "Cloning…" } }
-                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "Cancel" }
-                button { class: "btn", r#type: "submit", disabled: !ok, Icon { name: "copy" } "Clone" }
+                if busy { Busy { text: "克隆中…" } }
+                button { class: "btn ghost", r#type: "button", disabled: busy, onclick: move |_| onclose.call(()), "取消" }
+                button { class: "btn", r#type: "submit", disabled: !ok, Icon { name: "copy" } "克隆" }
             },
             div { class: "grid gap-2",
                 FormField { label: "Name of the copy", for_id: "clone-name",
@@ -260,16 +260,16 @@ fn CloneDevice(phone: Phone, onclose: EventHandler<()>) -> Element {
 #[component]
 fn Erase(phone: Phone, onclose: EventHandler<()>) -> Element {
     let (mut req, busy, err) = use_request(move |r| {
-        toast(r["message"].as_str().unwrap_or("Erased").to_string());
+        toast(r["message"].as_str().unwrap_or("已抹掉").to_string());
         onclose.call(());
     });
     let id = phone.id.clone();
     rsx! {
         Modal { title: "Erase all content and settings of {phone.name}?", onclose, busy, alert: true,
             footer: rsx! {
-                if busy { Busy { text: "Erasing…" } }
-                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy, onclick: move |_| onclose.call(()), "Cancel" }
-                button { class: "btn danger", r#type: "button", disabled: busy, onclick: move |_| { req.call(api::phone_path(&id, "erase"), json!({})); }, Icon { name: "eraser" } "Erase" }
+                if busy { Busy { text: "抹掉中…" } }
+                button { class: "btn ghost", r#type: "button", autofocus: true, disabled: busy, onclick: move |_| onclose.call(()), "取消" }
+                button { class: "btn danger", r#type: "button", disabled: busy, onclick: move |_| { req.call(api::phone_path(&id, "erase"), json!({})); }, Icon { name: "eraser" } "抹掉" }
             },
             div { class: "flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-400",
                 span { "{phone.model} · {phone.os}" }

@@ -9,25 +9,25 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 const HOST_LABELS: [(&str, &str); 5] = [
-    ("X86SIM_MAX_DEVICES", "Devices at once"),
-    ("X86SIM_COUNT_WATCHES", "Count watches"),
-    ("X86SIM_MIN_FREE_MEM", "Free memory to boot"),
-    ("X86SIM_MAX_LOAD", "Load to boot"),
+    ("X86SIM_MAX_DEVICES", "同时运行的设备数"),
+    ("X86SIM_COUNT_WATCHES", "手表数量"),
+    ("X86SIM_MIN_FREE_MEM", "启动可用内存"),
+    ("X86SIM_MAX_LOAD", "启动负载"),
     ("X86SIM_TOTAL_MEM_MAX", "Memory, all devices"),
 ];
 
 const DEVICE_LABELS: [(&str, &str); 4] = [
-    ("X86SIM_MEM_MAX", "Memory per device"),
-    ("X86SIM_CPU_QUOTA", "CPU per device"),
-    ("X86SIM_CPU_WEIGHT", "CPU weight"),
-    ("X86SIM_IO_MAX", "Disk per device"),
+    ("X86SIM_MEM_MAX", "每台设备内存"),
+    ("X86SIM_CPU_QUOTA", "每台设备 CPU"),
+    ("X86SIM_CPU_WEIGHT", "CPU 权重"),
+    ("X86SIM_IO_MAX", "每台设备磁盘"),
 ];
 
 const DEVICE: [(&str, &str, &str); 5] = [
-    ("mem_max", "Memory", "MemoryMax of the device's scope, e.g. 6G · Empty: the host default · Applies at next start"),
+    ("mem_max", "内存", "MemoryMax of the device's scope, e.g. 6G · Empty: the host default · Applies at next start"),
     ("cpu_quota", "CPU", "CPUQuota, e.g. 400% = four cores · Empty: the host default · Applies at next start"),
-    ("cpu_weight", "CPU weight", "CPUWeight (desktop apps: 100) · Empty: the host default · Applies at next start"),
-    ("io_max", "Disk", "Read and write bytes/s, e.g. 40M · Empty: the host default · Applies at next start"),
+    ("cpu_weight", "CPU 权重", "CPUWeight (desktop apps: 100) · Empty: the host default · Applies at next start"),
+    ("io_max", "磁盘", "Read and write bytes/s, e.g. 40M · Empty: the host default · Applies at next start"),
     ("io_iops", "Disk reads/s", "IOReadIOPSMax · Empty: the host default · Applies at next start"),
 ];
 
@@ -54,7 +54,7 @@ fn summary(st: &Value) -> (String, String) {
         tip.push(format!("All devices {} of {t}", gb(cur)));
     }
     let reasons: Vec<String> = st["reasons"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect();
-    tip.push(if reasons.is_empty() { "Boot now: yes".into() } else { format!("Boot now: no · {}", reasons.join(" · ")) });
+    tip.push(if reasons.is_empty() { "立即启动：是".into() } else { format!("Boot now: no · {}", reasons.join(" · ")) });
     (text, tip.join(" · "))
 }
 
@@ -112,12 +112,12 @@ pub fn Waiting() -> Element {
                             span { class: "w-5 shrink-0 text-xs tabular-nums text-zinc-600 dark:text-zinc-400", span { class: "sr-only", "Place " } "{w[\"place\"]}" }
                             span { class: "min-w-32 flex-1 truncate font-medium", "{what}" }
                             span { class: "text-xs tabular-nums text-zinc-600 dark:text-zinc-400", "{holder}{group} · {w[\"priority\"].as_str().unwrap_or(\"\")} · {s / 60}:{s % 60:02}" }
-                            if w["front"] == true { Badge { tone: "info", "First" } }
+                            if w["front"] == true { Badge { tone: "info", "第一" } }
                             if owner {
                                 if w["front"] != true {
-                                    Tip { text: "Gets the next room", button { class: "btn outline xs", r#type: "button", "aria-label": "Move {what} for {holder} first", onclick: move |_| act(id1.clone(), "front"), "First" } }
+                                    Tip { text: "Gets the next room", button { class: "btn outline xs", r#type: "button", "aria-label": "Move {what} for {holder} first", onclick: move |_| act(id1.clone(), "front"), "第一" } }
                                 }
-                                Tip { text: "Ends its wait", button { class: "btn outline xs", r#type: "button", "aria-label": "Cancel the wait of {holder} for {what}", onclick: move |_| act(id2.clone(), "cancel"), "Cancel" } }
+                                Tip { text: "Ends its wait", button { class: "btn outline xs", r#type: "button", "aria-label": "Cancel the wait of {holder} for {what}", onclick: move |_| act(id2.clone(), "cancel"), "取消" } }
                             }
                         }
                     }
@@ -133,7 +133,7 @@ pub fn LimitsSection() -> Element {
     let data = use_poll::<Value>(|| Some("/api/limits".into()), 10_000);
     let mut draft = use_signal(BTreeMap::<String, String>::new);
     let mut saving = use_signal(|| false);
-    let Some(v) = data.get() else { return rsx! { Section { title: "Limits", div { class: "p-4", Busy { text: "Reading…" } } } } };
+    let Some(v) = data.get() else { return rsx! { Section { title: "限额", div { class: "p-4", Busy { text: "读取中…" } } } } };
     if v["owner"] != true {
         return rsx! {};
     }
@@ -163,7 +163,7 @@ pub fn LimitsSection() -> Element {
             match api::post("/api/limits", Value::Object(body)).await {
                 Ok(_) => {
                     draft.set(BTreeMap::new());
-                    toast_kind("Limits saved", "success");
+                    toast_kind("限额已保存", "success");
                 }
                 Err(e) => toast_err(e),
             }
@@ -184,7 +184,7 @@ pub fn LimitsSection() -> Element {
             FormField { key: "{k}", label, tip: ftip, for_id: fid.clone(),
                 if k == "X86SIM_COUNT_WATCHES" {
                     Pick { id: fid.clone(), class: "w-full",
-                        items: vec![PickItem::new("", "Default (yes)"), PickItem::new("1", "Yes"), PickItem::new("0", "No")],
+                        items: vec![PickItem::new("", "默认（是）"), PickItem::new("1", "是"), PickItem::new("0", "否")],
                         value: cur.clone(), onchange: move |v: String| { draft.write().insert(k.to_string(), v); } }
                 } else {
                     input { id: "{fid}", class: "input tabular-nums", spellcheck: "false", autocomplete: "off", placeholder: "{ph}", value: "{cur}",
@@ -195,19 +195,19 @@ pub fn LimitsSection() -> Element {
         }
     };
     rsx! {
-        Section { title: "Limits",
+        Section { title: "限额",
             actions: rsx! {
                 Tip { text: tip, span { class: "badge secondary tabular-nums", Icon { name: "gauge", class: "size-3.5" } "{text}" } }
             },
-            form { class: "divide-y", "aria-label": "Resource limits", novalidate: true, onsubmit: save,
+            form { class: "divide-y", "aria-label": "资源限额", novalidate: true, onsubmit: save,
                 div { class: "p-4",
-                    div { class: "mb-3 text-xs font-medium muted", "Host" }
+                    div { class: "mb-3 text-xs font-medium muted", "主机" }
                     div { class: "grid grid-cols-1 gap-4 sm:grid-cols-2",
                         for (k, label) in HOST_LABELS { {field(k, label)} }
                     }
                 }
                 div { class: "p-4",
-                    div { class: "mb-3 text-xs font-medium muted", "Per device" }
+                    div { class: "mb-3 text-xs font-medium muted", "每台设备" }
                     div { class: "grid grid-cols-1 gap-4 sm:grid-cols-2",
                         for (k, label) in DEVICE_LABELS { {field(k, label)} }
                     }
@@ -218,7 +218,7 @@ pub fn LimitsSection() -> Element {
                         button { class: "btn ghost sm", r#type: "button", disabled: saving(), onclick: move |_| draft.set(BTreeMap::new()), "Reset" }
                     }
                     Tip { text: "~/.config/x86sim/limits.env · x86sim.env and the environment override it",
-                        button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "submit", "aria-label": "Save limits", disabled: !dirty || saving(), if saving() { "Saving…" } else { "Save" } }
+                        button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "submit", "aria-label": "保存限额", disabled: !dirty || saving(), if saving() { "保存中…" } else { "保存" } }
                     }
                 }
             }
@@ -269,9 +269,9 @@ pub fn DeviceLimits() -> Element {
         });
     };
     rsx! {
-        Fold { id: "limits", title: "Limits", summary: set.join(" · "), onopen: move |o| open.set(o),
-            if d.is_null() { Busy { text: "Reading…" } } else {
-                form { class: "flex flex-col gap-2.5", "aria-label": "Device limits", novalidate: true, onsubmit: save,
+        Fold { id: "limits", title: "限额", summary: set.join(" · "), onopen: move |o| open.set(o),
+            if d.is_null() { Busy { text: "读取中…" } } else {
+                form { class: "flex flex-col gap-2.5", "aria-label": "设备限额", novalidate: true, onsubmit: save,
                     for (k, label, tip) in DEVICE {
                         {
                             let cur = draft.read().get(k).cloned().unwrap_or_else(|| d[k].as_str().unwrap_or("").to_string());
@@ -290,8 +290,8 @@ pub fn DeviceLimits() -> Element {
                             if dirty {
                                 button { class: "btn ghost sm", r#type: "button", disabled: saving(), onclick: move |_| draft.set(BTreeMap::new()), "Reset" }
                             }
-                            Tip { text: "Applies at next start",
-                                button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "submit", "aria-label": "Save device limits", disabled: !dirty || saving(), if saving() { "Saving…" } else { "Save" } }
+                            Tip { text: "下次启动时生效",
+                                button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "submit", "aria-label": "保存设备限额", disabled: !dirty || saving(), if saving() { "保存中…" } else { "保存" } }
                             }
                         }
                     }
