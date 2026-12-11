@@ -24,7 +24,7 @@ fn look(m: &Value) -> (&'static str, &'static str) {
     } else if m["ready"] != true {
         ("启动中", "warning")
     } else {
-        ("up-to-date", "success")
+        ("就绪", "success")
     }
 }
 
@@ -67,7 +67,7 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                 let busy = s["busy"] == true;
                 let room = s["room_for"].as_u64().unwrap_or(0);
                 let watch = !s["watch_model"].as_str().unwrap_or("").is_empty();
-                let info = [s["model"].as_str().unwrap_or("").to_string(), if n > 0 { format!("{} 可用", s["free"].as_u64().unwrap_or(0)) } else { String::new() }, if n > 0 { format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0))) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+                let info = [s["model"].as_str().unwrap_or("").to_string(), if n > 0 { format!("{} free", s["free"].as_u64().unwrap_or(0)) } else { String::new() }, if n > 0 { format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0))) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
                 let (a, b, c, d) = (name.clone(), name.clone(), name.clone(), name.clone());
                 if filtering && shown.is_empty() {
                     return rsx! {};
@@ -101,7 +101,7 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                 let (l, tone) = look(&m);
                                 let id = m["id"].as_str().unwrap_or("").to_string();
                                 let phase = m["phase"].as_str().unwrap_or("").to_string();
-                                let st = if phase.eq_ignore_ascii_case("off") { "off" } else if m["ready"] == true { "运行中" } else { "starting" };
+                                let st = if phase.eq_ignore_ascii_case("off") { "off" } else if m["ready"] == true { "running" } else { "starting" };
                                 let left = m["expires_in_ms"].as_i64().map(|ms| ms / 1000).map(|s| format!("{}:{:02} left", s / 60, s.max(0) % 60)).unwrap_or_default();
                                 let holder = m["holder"].as_str().map(String::from);
                                 let mem = m["memory_mb"].as_f64().unwrap_or(0.0);

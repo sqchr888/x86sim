@@ -94,7 +94,7 @@ pub fn Develop() -> Element {
                                 ("tools", _) => rsx! { Tip { text: "Rewritten for this x86Sim · nothing downloaded", button { class: btn_cls, "aria-label": "更新 {name}", onclick: move |_| start("repair".into(), json!({})), Icon { name: "refresh-cw" } "更新" } } },
                                 ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "安装" } } },
                                 (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: btn_cls, "aria-label": "安装 {name}", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "安装" } },
-                                ("台设备", s) if s != "ok" && fix.contains("账户登录") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "登录" } } },
+                                ("device", s) if s != "ok" && fix.contains("账户登录") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "登录" } } },
                                 ("packages", "missing") => { let f = fix.clone(); rsx! { Tip { text: fix.clone(), button { class: "btn outline sm", onclick: move |_| copy(f.clone()), Icon { name: "copy" } "复制命令" } } } }
                                 _ => rsx! {},
                             }

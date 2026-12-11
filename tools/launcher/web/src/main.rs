@@ -344,7 +344,7 @@ fn NavLink(target: Route, label: &'static str, icon: &'static str, onpick: Event
     let count = use_memo(move || h.phones.read().len());
     let building = use_memo(move || h.hub.read().as_ref().is_some_and(|s| s.aot.building));
     let (badge, sr) = match to {
-        Route::Devices {} if count() > 0 => (count().to_string(), format!(", {} devices", count())),
+        Route::Devices {} if count() > 0 => (count().to_string(), format!(", {} 台设备", count())),
         Route::Pretranslate {} if building() => ("•".to_string(), ", running".to_string()),
         _ => (String::new(), String::new()),
     };
@@ -406,8 +406,8 @@ fn SidebarFoot() -> Element {
             }
             if !aot_line.is_empty() { span { class: "text-zinc-600 dark:text-zinc-400", "{aot_line}" } }
             span { class: "flex items-center gap-2 text-zinc-600 dark:text-zinc-400",
-                Dot { state: if s.running > 0 { "运行中" } else { "off" } }
-                if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "没有正在运行的设备" }
+                Dot { state: if s.running > 0 { "running" } else { "off" } }
+                if s.running > 0 { "{s.running} 运行中 · {fmt::mem(s.memory_mb)}" } else { "没有正在运行的设备" }
             }
         }
     }

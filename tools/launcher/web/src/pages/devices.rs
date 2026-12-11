@@ -118,7 +118,7 @@ pub fn Devices() -> Element {
     let on: Vec<Phone> = shown.iter().filter(|p| p.state != "off" && !pooled.contains(&p.id)).cloned().collect();
     let off: Vec<Phone> = shown.iter().filter(|p| p.state == "off" && !pooled.contains(&p.id)).cloned().collect();
     let running: Vec<&Phone> = phones.iter().filter(|p| p.state == "running").collect();
-    let sub = if phones.is_empty() { String::new() } else { format!("{} 台设备 · {} 运行中{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
+    let sub = if phones.is_empty() { String::new() } else { format!("{} devices · {} running{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
     let kinds: Vec<(String, String, String)> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| (k.to_string(), format!("{t} {}", count(k)), String::new())).collect();
     let kind_items: Vec<PickItem> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| PickItem::new(*k, format!("{t} ({})", count(k)))).collect();
     let nothing = !phones.is_empty() && on.is_empty() && off.is_empty() && shown_pools == 0;
@@ -166,7 +166,7 @@ pub fn Devices() -> Element {
                     div { class: "min-w-0 flex-1 sm:hidden", Pick { items: kind_items, value: kind.clone(), label: "设备类型", class: "w-full min-w-0", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
                     div { class: "hidden grow sm:block" }
                     div { class: "min-w-0 flex-1 sm:flex-none", Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, format!("排序：{l}"))).collect(), value: pr.sort.clone(), label: "排序", class: "w-full min-w-0 sm:w-auto", onchange: move |s: String| set(&|p| p.sort = s.clone()) } }
-                    if filtering { SrOnly { text: format!("{n_shown} {}", if n_shown == 1 { "台设备" } else { "台设备" }), live: true } }
+                    if filtering { SrOnly { text: format!("{n_shown} {}", if n_shown == 1 { "device" } else { "devices" }), live: true } }
                 }
             }
             if !loaded {
@@ -195,7 +195,7 @@ pub fn Devices() -> Element {
                     }
                 }
                 if !off.is_empty() {
-                    Group { title: "离线", count: off.len(),
+                    Group { title: "Offline", count: off.len(),
                         for p in off { DeviceRow { key: "{p.id}", p: p.clone() } }
                     }
                 }

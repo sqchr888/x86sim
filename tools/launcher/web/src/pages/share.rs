@@ -199,7 +199,7 @@ pub fn RemoteAccess() -> Element {
                     let on = tstate == "up" || tstate == "starting";
                     let starting = busy().as_deref() == Some(kind) || tstate == "starting";
                     let failed = (tstate == "failed").then(|| format!("Failed: {}", t.as_ref().and_then(|t| t["error"].as_str()).unwrap_or("未知错误")));
-                    let dot = match tstate.as_str() { "up" => "运行中", "failed" => "failed", _ if starting => "starting", _ => "off" };
+                    let dot = match tstate.as_str() { "up" => "running", "failed" => "failed", _ if starting => "starting", _ => "off" };
                     let url = t.as_ref().and_then(|t| t["url"].as_str().map(String::from)).filter(|_| tstate == "up");
                     let k = kind.to_string();
                     let any_busy = busy().is_some();

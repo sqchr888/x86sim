@@ -87,7 +87,7 @@ pub fn Versions() -> Element {
                         let mut parts = vec![];
                         if let Some(s) = r["scope"].as_str().filter(|s| !s.is_empty()) { parts.push(s.to_string()); }
                         parts.push(format!("Build {}", r["build"].as_str().unwrap_or("")));
-                        parts.push(fmt::plural(r["devices"].as_u64().unwrap_or(0) as usize, "台设备"));
+                        parts.push(fmt::plural(r["devices"].as_u64().unwrap_or(0) as usize, "device"));
                         if let Some(t) = r["translated"].as_f64() { parts.push(format!("{:.1} GB translated", t / 1e9)); }
                         let detail = parts.join(" · ");
                         let (b1, b2, b3) = (r["build"].as_str().unwrap_or("").to_string(), r["build"].as_str().unwrap_or("").to_string(), r["title"].as_str().unwrap_or("").to_string());
@@ -129,7 +129,7 @@ pub fn Versions() -> Element {
                         let mut parts = vec![];
                         if let Some(s) = c["scope"].as_str().filter(|s| !s.is_empty()) { parts.push(s.to_string()); }
                         parts.push(format!("Build {} · {:.1} GB download", c["build"].as_str().unwrap_or(""), c["gb"].as_f64().unwrap_or(0.0)));
-                        if need > 0 { parts.push(format!("{} need{} it", fmt::plural(need, "台设备"), if need == 1 { "s" } else { "" })); }
+                        if need > 0 { parts.push(format!("{} need{} it", fmt::plural(need, "device"), if need == 1 { "s" } else { "" })); }
                         let fetch = fetch_of(&c["fetch"]);
                         let (b1, b2, t) = (c["build"].as_str().unwrap_or("").to_string(), c["build"].as_str().unwrap_or("").to_string(), c["title"].as_str().unwrap_or("").to_string());
                         let cls = if need > 0 { "btn sm" } else { "btn outline sm" };

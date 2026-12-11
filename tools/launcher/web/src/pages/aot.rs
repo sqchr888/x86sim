@@ -87,7 +87,7 @@ pub fn Pretranslate() -> Element {
     let several = versions.iter().map(|x| x["platform"].as_str().unwrap_or("")).collect::<std::collections::HashSet<_>>().len() > 1;
     let vitems: Vec<PickItem> = versions.iter().map(|x| PickItem { value: x["root"].as_str().unwrap_or("").into(), label: x["label"].as_str().unwrap_or("").into(), group: if several { platform(x["platform"].as_str().unwrap_or("")).into() } else { String::new() }, ..Default::default() }).collect();
     let root = v["root"].as_str().unwrap_or("").to_string();
-    let device = v["devices"].as_str().unwrap_or("").to_string();
+    let device = v["device"].as_str().unwrap_or("").to_string();
     let mut ditems = vec![PickItem::new("", "仅系统")];
     let devs = v["devices"].as_array().cloned().unwrap_or_default();
     ditems.extend(devs.iter().map(|d| PickItem::new(d["dir"].as_str().unwrap_or(""), d["name"].as_str().unwrap_or(""))));
@@ -116,7 +116,7 @@ pub fn Pretranslate() -> Element {
                     Pick { id: "aot-ver", items: vitems, value: root.clone(), disabled: building, label: "版本", class: "w-full", onchange: move |r| post("select", json!({"root": r})) }
                 }
                 FormField { label: "Apps from", tip: "Which device's apps and feature choices to follow", for_id: "aot-from",
-                    Pick { id: "aot-from", items: ditems, value: device.clone(), class: "w-full", onchange: move |d| post("select", json!({"root": r2.clone(), "台设备": d})) }
+                    Pick { id: "aot-from", items: ditems, value: device.clone(), class: "w-full", onchange: move |d| post("select", json!({"root": r2.clone(), "device": d})) }
                 }
             }
             section { class: "card mb-3 p-4", "aria-labelledby": "aot-head", "aria-busy": "{building}",
@@ -212,7 +212,7 @@ pub fn Pretranslate() -> Element {
                                 tbody {
                                     for c in chunks.into_iter().take(400) {
                                         {
-                                            let (t, stt) = match c["state"].as_str().unwrap_or("") { "up-to-date" => ("就绪", "运行中"), "stale" => ("已过期", "starting"), "failed" => ("失败", "failed"), _ => ("缺失", "off") };
+                                            let (t, stt) = match c["state"].as_str().unwrap_or("") { "up-to-date" => ("就绪", "running"), "stale" => ("已过期", "starting"), "failed" => ("失败", "failed"), _ => ("缺失", "off") };
                                             let name = c["name"].as_str().unwrap_or("").to_string();
                                             let reasons: Vec<String> = c["reasons"].as_array().cloned().unwrap_or_default().iter().filter_map(|r| r.as_str().map(String::from)).collect();
                                             rsx! {

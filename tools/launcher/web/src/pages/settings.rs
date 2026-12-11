@@ -88,10 +88,10 @@ pub fn Settings() -> Element {
             crate::pages::share::RemoteAccess {}
             Section { title: "此电脑",
                 FormRow { label: "GPU 助手", tip: "Metal on Vulkan (mtlvk); one may serve several devices",
-                    span { class: "text-sm text-zinc-600 dark:text-zinc-400", if gpu > 0 { "{gpu} 运行中" } else { "未运行" } }
+                    span { class: "text-sm text-zinc-600 dark:text-zinc-400", if gpu > 0 { "{gpu} running" } else { "未运行" } }
                 }
                 FormRow { label: "磁盘使用", tip: v["disk"]["path"].as_str().unwrap_or("").to_string(),
-                    span { class: "text-sm tabular-nums text-zinc-600 dark:text-zinc-400", "{free} 可用" }
+                    span { class: "text-sm tabular-nums text-zinc-600 dark:text-zinc-400", "{free} free" }
                     Tip { text: "每个缓存和设备的大小",
                         button { class: "btn outline sm", r#type: "button", "aria-label": "测量磁盘使用", disabled: measuring, onclick: move |_| { spawn(async move { let _ = api::post("/api/hub/measure", json!({})).await; data.reload(); }); }, Icon { name: "hard-drive" } if measuring { "测量中…" } else { "测量" } }
                     }
