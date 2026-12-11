@@ -1,0 +1,26 @@
+name: gen-dist (i18n one-off)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Web hub dist (contains zh translations)
+        run: build/web.sh
+      - name: Commit dist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f tools/launcher/core/src/share/dist
+          if ! git diff --cached --quiet; then
+            git commit -m "i18n(zh): rebuild Web hub dist with Chinese UI"
+            git push
+          else
+            echo "dist unchanged"
+          fi
